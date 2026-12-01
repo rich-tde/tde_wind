@@ -39,7 +39,7 @@ BANDS = {
     "UV": (3.358 * prel.ev_toHz, 7.7488 * prel.ev_toHz),
     "ULTRASAT": (prel.c_cgs/ (prel.lam_ULTR_max * 1e-8), prel.c_cgs/ (prel.lam_ULTR_min * 1e-8)),
     "EUV": (7.7488 * prel.ev_toHz, 300 * prel.ev_toHz),
-    "Xray": (300 * prel.ev_toHz, 2e4 * prel.ev_toHz),
+    "Xray": (300 * prel.ev_toHz, 1e5 * prel.ev_toHz),
     "EUVXray": (7.7488 * prel.ev_toHz, 2e4 * prel.ev_toHz),
     "eROSITA": (200 * prel.ev_toHz, 2300 * prel.ev_toHz),
 } 
@@ -622,7 +622,7 @@ def TRfit_in_time(folder, check, choice):
 
     
 if __name__ == '__main__':
-    m = 5
+    m = 4
     Mbh = 10**m
     beta = 1
     mstar = .5
@@ -659,7 +659,7 @@ if __name__ == '__main__':
     tfallback_cgs = tfallback * 24 * 3600
     folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
 
-    # plot_spectra(folder, check, snaps_spectra, x_axis, choice)
+    plot_spectra(folder, check, snaps_spectra, x_axis, choice)
     # TRfit_in_time(folder, check, choice)
     plot_light_curves(folder, m, check, choice, group = 'bands')
     # plot_light_curves(folder, m, check, choice, group = 'sections')

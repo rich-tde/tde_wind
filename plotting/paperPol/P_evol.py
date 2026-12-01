@@ -19,10 +19,10 @@ Rstar = .47
 n = 1.5
 compton = 'Compton'
 check = 'MG' 
-generat =7500
+generat = 7500
 snr_thresh = 5
 groups = [1, 2, 4, 8]
-snaps = [250, 320, 360, 393, 429]
+snaps = [250, 279, 320, 360, 393, 429]
 lines_group = ['-', '--', ':']
 choice = 'split_stream'
 snr_thresh = 5
@@ -54,8 +54,10 @@ for s, snap in enumerate(snaps):
         idx_time_fld = np.argmin(np.abs(snaps_fld - snap))
         tfbs[s] = tfb_fld[idx_time_fld]
 
-    if snap in [250, 393]:
+    if snap in [279]:
         path_file =  f'{abspath}/TDE/{folder}/Polarization/{snap}/tde_2500polarization{snap}.vtk'
+    elif snap in [250, 393, 429]:
+            path_file =  f'{abspath}/TDE/{folder}/Polarization/{snap}/tde_5000polarization{snap}.vtk'
     else:
         path_file =  f'{abspath}/TDE/{folder}/Polarization/{snap}/tde_{generat}polarization{snap}.vtk'
 
@@ -181,7 +183,7 @@ axgray[1].set_yscale('log')
 ax[0][0].set_ylabel(r'median $P$ [%]')
 ax[1][0].set_ylabel(r'median $S/N$')
 for j in range(len(groups)):
-    ax[0][j].set_ylim(0.5, 10)
+    ax[0][j].set_ylim(0.5, 5)
     ax[1][j].set_ylim(2, 50)
     # for i in range(2):
     #     ax[i][j].set_xlabel(r't/t$_{\rm fb}$')

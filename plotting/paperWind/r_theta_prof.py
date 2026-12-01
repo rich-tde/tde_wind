@@ -133,6 +133,7 @@ for i, idx_list in enumerate(indices_obs):
     #     print(r_tr_all[idx_list])
     rph_nonzero_medians[i] = np.median(rph_all[non_zero] if len(non_zero) > 0 else 0)
     rtr_nonzero_medians[i] = np.median(r_tr_all[non_zero] if len(non_zero) > 0 else 0)
+    # print(f" {label_obs[i]}: rtr_nonzero_medians = {rtr_nonzero_medians[i]/Rt}")
     Lumph_nonzero[i] = np.median(Lumph[non_zero])
     denph_nonzero_medians[i] = np.median(denph[non_zero])
     velrph_nonzero_medians[i] = np.median(velr_ph[non_zero])

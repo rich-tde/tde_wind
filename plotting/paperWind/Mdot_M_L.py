@@ -99,13 +99,15 @@ if which_plot == 'MdotM':
         r_tr = np.sqrt(x_tr**2 + y_tr**2 + z_tr**2)
         mask = []
         for i, indices in enumerate(indices_obs):
-            mask.append(r_tr[indices] > 0)
+            mask_sec = r_tr[indices] > 0
+            mask.append(mask_sec)
+            # if label_obs[i] == 'Eccentric flow side':
+            #     print(tfbfb[s], np.round(len(r_tr[indices][mask_sec])/len(r_tr[indices]), 2), 'fraction of r_tr>0')
         indices_sec = [row[m] for row, m in zip(indices_obs, mask)]
         rtr_sec.append([np.median(r_tr[row]) for row in indices_sec])
         rph_sec.append([np.median(r_ph[row]) for row in indices_sec])
     rph_sec = np.transpose(np.array(rph_sec))
-    if m == 4:
-        rtr_sec = np.transpose(np.array(rtr_sec))
+    rtr_sec = np.transpose(np.array(rtr_sec))
 
     if choice == 'split_stream':
         corr_ecc = area_spherical_zone(r_chosen, 80 * np.pi/180)/2 # since the other half is peric side
@@ -160,8 +162,6 @@ if which_plot == 'MdotM':
             factor_corrboundOut = corr_geom[i] / areaboundOut[i]
             factor_corrboundOut[areaboundOut[i]==0] = 0
             corrboundOut.append(factor_corrboundOut)
-            # rest[i][np.isnan(rest[i])] = 0
-            # restboundOut[i][np.isnan(restboundOut[i])] = 0
         corr = np.array(corr)
         corrboundOut = np.array(corrboundOut)
 
@@ -215,8 +215,7 @@ if which_plot == 'MdotM':
         print('sum stream: ', (np.median(M_out_corr[0,-3:])+np.median(M_out_corr[1, -3:])+np.median(M_out_corr[2, -3:]))/(0.5*mstar), ', sum wind/out: ', np.sum(np.median(M_wind_corr[0, -3:])+np.median(M_wind_corr[1, -3:])+np.median(M_wind_corr[2, -3:]))/(np.median(M_out_corr[0, -3:])+np.median(M_out_corr[1, -3:])+np.median(M_out_corr[2, -3:])))
         # print('sum mid+high stream: ', (np.median(M_out_corr[1, -3:])+np.median(M_out_corr[2, -3:]))/(0.5*mstar), ', sum wind/out: ', np.sum(np.median(M_wind_corr[1, -3:])+np.median(M_wind_corr[2, -3:]))/np.sum(np.median(M_out_corr[1, -3:])+np.median(M_out_corr[2, -3:])))
 
-        if m ==4:
-            axr.plot(tfb_Lum, rtr_sec[i]/Rt, c = color_obs[i], ls = ':', label = r'r$_{\rm trap}$' if i == 2 else "")
+        axr.plot(tfb_Lum, rtr_sec[i]/Rt, c = color_obs[i], ls = ':', label = r'r$_{\rm trap}$' if i == 2 else "")
         axr.plot(tfb_Lum, rph_sec[i]/Rt, c = color_obs[i], label = r'r$_{\rm ph}$' if i == 2 else "")
 
         handles_color.append(color_obs[i])

@@ -2,7 +2,7 @@ abspath = '/Users/paolamartire/shocks'
 import subprocess
 
 # Choose simulation
-m = 4
+m = 5
 Mbh = 10**m
 beta = 1
 mstar = .5
@@ -12,12 +12,12 @@ compton = 'Compton'
 check = 'HiResNewAMR'
 folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
 what = 'projection' # 'projection', 'slices', 'testOpac', 'Outflow', 'stream', 'Wind/Rtr
-how_many = '3' # numbers of parameter which_obs for what == 'funnel'
+how_many = '2' # numbers of parameter which_obs for what == 'funnel'
 coord_to_cut = '' # 'x', 'y', 'z'
 cut_name = 0
 figs_path = f'{abspath}/Figs/{folder}/{what}{how_many}' 
 
-start = 21
+start = 60
 slow_down_factor = 3 # Increase this value to make the video slower
 
 # Get the height of the first image to calculate the scale

@@ -94,8 +94,8 @@ if __name__ == "__main__":
     n = 1.5
     compton = 'Compton'
     check = 'MG' 
-    snap = 320
-    generat = 10000
+    snap = 429
+    generat = 5000
     choice = 'split_stream'
     snr_thresh = 5
 
@@ -122,7 +122,7 @@ if __name__ == "__main__":
         snaps_fld = snaps_fld.astype(int)
         idx_time_fld = np.argmin(np.abs(snaps_fld - snap))
         time = tfb_fld[idx_time_fld]
-    print(time)
+    # print(time)
     folder_fld = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}HiResNewAMR'
     data_fld = np.loadtxt(f'{abspath}/data/{folder_fld}/HiResNewAMR_red.csv', delimiter=',', dtype=float)
     snaps_fld, tfb_fld, Lum_fld = data_fld[:, 0], data_fld[:, 1], data_fld[:, 2]
@@ -256,7 +256,7 @@ if __name__ == "__main__":
             cbar.ax.tick_params(which='minor',length = 7, width = 1)
 
             axLmesh = figmesh.add_subplot(gs[0, 1], projection='mollweide')
-            img = axLmesh.pcolormesh(lon_mesh, lat_mesh, L_grid, cmap='viridis', norm = colors.LogNorm(vmin=2e36, vmax=1.1*np.nanmax(L_grid)))
+            img = axLmesh.pcolormesh(lon_mesh, lat_mesh, L_grid, cmap='viridis', norm = colors.LogNorm(vmin=2e36, vmax=4e37))#1.1*np.nanmax(L_grid)))
             axLmesh.grid()
             # cbar_ax = figmesh.add_subplot(gs[1, 1]) 
             cbar = figmesh.colorbar(img, orientation='horizontal', label =r'Luminosity (erg/s)', pad = 0.01)
@@ -264,7 +264,7 @@ if __name__ == "__main__":
             cbar.ax.tick_params(which='minor',length = 7, width = 1)
             
             axRmesh = figmesh.add_subplot(gs[0, 2], projection='mollweide')
-            img = axRmesh.pcolormesh(lon_mesh, lat_mesh, R_grid, cmap='viridis', norm = colors.LogNorm(vmin=1e12, vmax=1.1*np.nanmax(R_grid)))
+            img = axRmesh.pcolormesh(lon_mesh, lat_mesh, R_grid, cmap='viridis', norm = colors.LogNorm(vmin=5e12, vmax=3e14))#1.1*np.nanmax(R_grid)))
             axRmesh.grid()
             # cbar_ax = figmesh.add_subplot(gs[1, 2])
             cbar = figmesh.colorbar(img, orientation='horizontal', label =r'r$_{\rm ph}$ (cm)', pad = 0.01)
@@ -345,7 +345,7 @@ if __name__ == "__main__":
             top.set_xlabel(r"$\lambda\;(\AA)$", fontsize=30)
     figP.suptitle(f't={time:.2f}' + r't$_{\rm fb}$,' + f' {generat} GEN', fontsize = 20)
     figP.tight_layout()
-    figP.savefig(f'{abspath}/Figs/3.paperPol/fevol_{snap}.png', dpi=300, bbox_inches='tight')
+    figP.savefig(f'{abspath}/Figs/3.paperPol/fevol_{snap}_m{m}.png', dpi=300, bbox_inches='tight')
 
 
 

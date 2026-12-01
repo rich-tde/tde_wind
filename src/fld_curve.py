@@ -385,7 +385,7 @@ if __name__ == "__main__":
     n = 1.5
     compton = 'Compton'
     check = 'HiResNewAMR' 
-    N_ray = 1_000
+    N_ray = 5_000
     params = [m, Rstar, mstar, beta, n, compton]
     folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
     

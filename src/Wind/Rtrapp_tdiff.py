@@ -31,7 +31,7 @@ from Utilities.sections import make_slices
 import src.orbits as orb
 
 #%% Choose parameters -----------------------------------------------------------------
-m = 5
+m = 4
 Mbh = 10**m
 beta = 1
 mstar = .5
@@ -107,8 +107,9 @@ def r_trapp(data, ray_params):
     
     # fig_p, (ax_T, axd, axk) = plt.subplots(3,1,figsize = (8,24))
     for i in range(len(observers_xyz)):
-        # if i not in indices_sorted[0]:
-        #     continue
+        if not alice:
+            if i not in indices_sorted[0]:
+                continue
         mu_x = observers_xyz[i][0]
         mu_y = observers_xyz[i][1]
         mu_z = observers_xyz[i][2]
@@ -360,6 +361,7 @@ def load_and_smooth_rtrap(path, check, snap, window = 4):
                     data_adjusted[key][indices_overRph] = 0   
         
         if len(indices_bigVol) > 0: # you do it after the previous one, so you are sure to set to 0 the ones that are also in (indices_overRph&indices_bigVol)
+            print('big vol for snap', snap_avg)
             for key in data_adjusted.keys():
                 if key not in ['indices_bigVol', 'indices_overRph']:
                     data_adjusted[key][indices_bigVol] = 0 
@@ -412,24 +414,24 @@ if __name__ == '__main__':
 
     if compute:
         for snap in snaps: 
-            if snap not in np.arange(200,230):
+            if snap not in [151]:
                 continue
             if alice:
                 loadpath = f'{pre}/snap_{snap}'
                 print(snap, flush=True)
             else: 
-                choice = 'left_right_z'
+                choice = 'split_stream'
                 loadpath = f'{pre}/{snap}'
-                # observers_xyz = np.array(hp.pix2vec(prel.NSIDE, range(prel.NPIX))) # shape is 3,N
-                # indices_sorted, label_obs, colors_obs, _ = choose_observers(observers_xyz, choice)
+                observers_xyz = np.array(hp.pix2vec(prel.NSIDE, range(prel.NPIX))) # shape is 3,N
+                indices_sorted, label_obs, colors_obs, _, _, _ = choose_observers(observers_xyz, choice)
             
             data = make_tree(loadpath, snap)
             box = np.load(f'{loadpath}/box_{snap}.npy')
             
             r_trap = r_trapp(data, [Rt, 5000])
 
-            # if alice:
-            np.savez(f"{pre_saving}/trap/{check}_Rtr{snap}{which_idx}.npz", **r_trap)
+            if alice:
+                np.savez(f"{pre_saving}/trap/{check}_Rtr{snap}{which_idx}.npz", **r_trap)
 
     else:
         data = np.loadtxt(f'{abspath}/data/{folder}/{check}_red.csv', delimiter=',', dtype=float)
@@ -438,7 +440,7 @@ if __name__ == '__main__':
         snaps = snaps.astype(int)
         observers_xyz = hp.pix2vec(prel.NSIDE, range(prel.NPIX))
         observers_xyz = np.array(observers_xyz)
-        indices_axis, label_axis, colors_axis, lines_axis = choose_observers(observers_xyz, 'left_right_z')
+        indices_axis, label_axis, colors_axis, lines_axis = choose_observers(observers_xyz, 'split_stream')
         
         r_tr_sec = np.zeros((len(indices_axis), len(snaps)))
         r_trnonzero_sec = np.zeros((len(indices_axis), len(snaps)))
@@ -452,7 +454,7 @@ if __name__ == '__main__':
         unbound_ratio = np.zeros((len(indices_axis), len(snaps)))
 
         for s, snap in enumerate(snaps): 
-            if snap not in [109]:
+            if snap not in [151]:
                 continue
             pathRtr = f"{abspath}/data/{folder}/trap"
             dataRtr = load_and_smooth_rtrap(pathRtr, check, snap)

@@ -20,9 +20,8 @@ from src import orbits as orb
 ##
 # FUNCTIONS
 ##
-def split_data_red(check):
+def split_data_red(filename):
     """Split the data in the file into two lists: time and luminosity."""
-    filename = f'{abspath}/data/{commonfold}{check}/{check}_red.csv'
     data = np.loadtxt(filename, delimiter=',', dtype=float)
     snap = np.array([int(s) for s in data[:,0]])
     time = data[:, 1]
@@ -145,10 +144,11 @@ if __name__ == '__main__':
     Medd_cgs = Medd_sol * prel.Msol_cgs/prel.tsol_cgs 
     commonfold = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}'
     # Load luminosity data
-    # Low
-    snapL, LumL, tfbL = split_data_red('LowResNewAMR')
-    snap, Lum, tfb = split_data_red('NewAMR')
-    snapH, LumH, tfbH = split_data_red('HiResNewAMR')
+    # Low     filename = f'{abspath}/data/{commonfold}{check}/{check}_red.csv'
+
+    snapL, LumL, tfbL = split_data_red(f'{abspath}/data/{commonfold}LowResNewAMR/LowResNewAMR_red.csv')
+    snap, Lum, tfb = split_data_red(f'{abspath}/data/{commonfold}NewAMR/NewAMR_red.csv')
+    snapH, LumH, tfbH = split_data_red(f'{abspath}/data/{commonfold}HiResNewAMR/HiResNewAMR_red.csv')
     # Rph 
     mean_phL, median_phL, percentile16L, percentile84L = statistics_photo(snapL, np.concatenate((params, [n, compton, 'LowResNewAMR'])))
     mean_ph, median_ph, percentile16, percentile84 = statistics_photo(snap, np.concatenate((params, [n, compton, 'NewAMR'])))
