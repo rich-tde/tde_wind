@@ -51,14 +51,14 @@ snap_fld = snaps_fld[idx_time_fld]
 # print('time fld: ', tfb_fld[idx_time_fld])
 photo = np.load(f'{abspath}/data/{folder_fld}/photo/HiResNewAMR_photo{snap_fld}.npz')
 x_fld, y_fld, z_fld, Lum_fld, tau_fld = photo['x'], photo['y'], photo['z'], photo['Lum'], photo['los']
-indices = [0, 84, 100]
+indices = [0, 100]
 r_ph_fld = np.sqrt(x_fld**2 + y_fld**2 + z_fld**2)
 for i in indices:
     print('observer', i, 'tau:')
     for key in photo.keys():
         print(key, photo[key][i])
 
-photo_test = np.load(f'{abspath}/data/{folder_fld}/photo/HiResNewAMR_photo{snap_fld}_test.npz')
+photo_test = np.load(f'{abspath}/data/{folder_fld}/photo/HiResNewAMR_photo{snap_fld}_testNomask.npz')
 x_test, y_test, z_test, Lum_test, tau_test = photo_test['x'], photo_test['y'], photo_test['z'], photo_test['Lum'], photo_test['los']
 r_ph_test = np.sqrt(x_test**2 + y_test**2 + z_test**2)
 plt.figure(figsize=(10, 8))
