@@ -47,8 +47,8 @@ def fld_lightcurve(params, compton, check, N_ray):
     observers_xyz = np.array(observers_xyz).T # shape: (192, 3)
 
     for idx_s, snap in enumerate(snaps):
-        # if snap not in [109, 151]: 
-        #     continue
+        if snap not in np.arange(250,260): 
+            continue
         print(f'Snap: {snap}', flush=True)
         if alice:
             loadpath = f'{pre}/snap_{snap}'
@@ -62,7 +62,7 @@ def fld_lightcurve(params, compton, check, N_ray):
                 writer.writerow(data)
             file.close()
 
-            np.savez(f"{pre_saving}/photo/{check}_photo{snap}_testNOmask.npz", **photosphere)
+            np.savez(f"{pre_saving}/photo/{check}_photo{snap}.npz", **photosphere)
             # Save spectrum
             np.savez(f"{pre_saving}/spectra/{check}_Rcol{snap}.npz", **colorsphere)
             np.savetxt(f'{pre_saving}/spectra/freqs.txt', freqs)
@@ -153,7 +153,7 @@ def single_fld(loadpath, snap, observers_xyz, N_ray):
         alpha_planck = np.array(alpha_planck)
         
         underflow_mask = np.logical_and(np.logical_and(np.log(alpha_rossland) != 0.0, np.log(alpha_planck) != 0.0), np.log(alpha_scatter) != 0.0) # actually it never happens
-        if np.sum(~underflow_mask) > 0:
+        if np.sum(~underflow_mask) > 0: # actaully it never happens, but just in case
             print(f'tau underflow for observer {i} at indices: ', ~underflow_mask, flush=True)
             d, t, r, ray_x, ray_y, ray_z, alpha_rossland, alpha_planck, alpha_scatter, ray_radDen, volume, ray_vx, ray_vy, ray_vz, ray_press, ray_ie_den, idx = \
                 make_slices([d, t, r, ray_x, ray_y, ray_z, alpha_rossland, alpha_planck, alpha_scatter, ray_radDen, volume, ray_vx, ray_vy, ray_vz, ray_press, ray_ie_den, idx], underflow_mask)

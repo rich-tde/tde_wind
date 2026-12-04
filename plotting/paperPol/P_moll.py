@@ -209,6 +209,7 @@ if __name__ == "__main__":
         # ratioR = r_th/r_ph
 
         if group == 2:
+            print('Total luminosity for group 2: ', np.sum(Lum))
             longitude_moll = phi 
             latitude_moll = np.pi/2 - theta
             nlon = 360
