@@ -353,7 +353,10 @@ def plot_spectra(folder, check, snaps, x_axis, choice, in_moll=False):
     axes[0].set_ylabel(r"$\nu L_\nu$ (erg/s)", fontsize=30)
     fig.legend(colour_handles, colour_labels, loc="lower center", bbox_to_anchor=(0.525, -0.09), ncol=len(colour_labels), fontsize=20)
     fig.tight_layout()
-    fig.savefig(f'{abspath}/Figs/2.paperWind/spectra_{choice}.pdf', dpi=300, bbox_inches='tight')
+    if m == 4:
+        fig.savefig(f'{abspath}/Figs/2.paperWind/spectra_{choice}.pdf', dpi=300, bbox_inches='tight')
+    else:
+        fig.savefig(f'{abspath}/Figs/{folder}/spectra_{choice}.png', dpi=300, bbox_inches='tight')
 
     if in_moll:
         for band, (moll_fig, gs, image) in moll_figs.items():
@@ -361,7 +364,8 @@ def plot_spectra(folder, check, snaps, x_axis, choice, in_moll=False):
             cb = moll_fig.colorbar(image, cax=cax, orientation="horizontal")
             cb.set_label(r"$L_{\rm band}$ (erg/s)")
             moll_fig.suptitle("Optical" if band == "optical" else "X-ray", fontsize=24)
-            moll_fig.savefig(f'{abspath}/Figs/2.paperWind/moll_{band}_{choice}.pdf', dpi=300, bbox_inches="tight")
+            if m == 4:
+                moll_fig.savefig(f'{abspath}/Figs/2.paperWind/moll_{band}_{choice}.pdf', dpi=300, bbox_inches="tight")
 
 def distance_telescope(folder, check, choice):
     pre_saving = f'{abspath}/data/{folder}'
@@ -569,13 +573,19 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
     original_ticks = axes[0].get_xticks()
     format_time_axes(axes, original_ticks, ratio_axes)
     fig.tight_layout()
-    fig.savefig(f'{abspath}/Figs/2.paperWind/LCs_{choice}_{group}.pdf', dpi=300, bbox_inches="tight")
-    if group == "bands":
+    if m == 4:
+        fig.savefig(f'{abspath}/Figs/2.paperWind/LCs_{choice}_{group}.pdf', dpi=300, bbox_inches="tight")
+        if group == "bands":
+            fig_x.tight_layout()
+            fig_x.savefig(f'{abspath}/Figs/2.paperWind/LCsXray_{choice}_{group}.pdf', dpi=200)
+        if group == "bandsMG":
+            fig_ratio.tight_layout()
+            fig_ratio.savefig(f'{abspath}/Figs/2.paperWind/LCratios_{choice}_{group}.pdf', dpi=300)
+    else:
+        fig.savefig(f'{abspath}/Figs/{folder}/LCs_{choice}_{group}.pdf', dpi=300, bbox_inches="tight")
         fig_x.tight_layout()
-        fig_x.savefig(f'{abspath}/Figs/2.paperWind/LCsXray_{choice}_{group}.pdf', dpi=200)
-    if group == "bandsMG":
-        fig_ratio.tight_layout()
-        fig_ratio.savefig(f'{abspath}/Figs/2.paperWind/LCratios_{choice}_{group}.pdf', dpi=300)
+        fig_x.savefig(f'{abspath}/Figs/{folder}/LCsXray_{choice}_{group}.pdf', dpi=200)
+
 
 def TRfit_in_time(folder, check, choice):
     pre_saving = f'{abspath}/data/{folder}'
@@ -622,7 +632,7 @@ def TRfit_in_time(folder, check, choice):
 
     
 if __name__ == '__main__':
-    m = 4
+    m = 5
     Mbh = 10**m
     beta = 1
     mstar = .5
@@ -639,7 +649,7 @@ if __name__ == '__main__':
             snaps_spectra = [76, 109, 151]
             L_min, L_max = 1e38, 6e42
         if m == 5:
-            snaps_spectra = [170, 201, 249]
+            snaps_spectra = [170, 201, 259]
             L_min, L_max = 1e39, 2e43
 
     if m == 4:   

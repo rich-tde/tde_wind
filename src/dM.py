@@ -67,7 +67,7 @@ if alice:
     bins = np.arange(-6.5, 2, .01) #np.concatenate((bins1, bins2, bins3))
     save_path = f'{abspath}/data/{folder}/wind/dMdE_{check}.txt'
     if os.path.exists(save_path):
-        all_data = np.loadtxt(save_path, allow_pickle=True).item()
+        all_data = np.loadtxt(save_path)
     else:
         all_data = -1
         with open(f'{abspath}/data/{folder}/wind/dMdE_{check}_days.txt','w') as filedays:

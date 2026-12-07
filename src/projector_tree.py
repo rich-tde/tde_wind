@@ -174,7 +174,6 @@ if __name__ == '__main__':
         folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
         snaps, tfb = select_snap(m, check, mstar, Rstar, beta, n, time = True) 
         t_fall = 40 * np.power(Mbh/1e6, 1/2) * np.power(mstar,-1) * np.power(Rstar, 3/2)
-        snaps, tfb = np.array(snaps[::2]), np.array(tfb[::2])
 
         snaps = np.array(snaps)
         # if how_far == 'big' or how_far == 'nozzle':
@@ -208,9 +207,9 @@ if __name__ == '__main__':
     else:
         import healpy as hp
         import src.orbits as orb
-        snap = 76
+        snap = 60
         # what_to_grid = 'Diss' #['tau_scatt', 'tau_ross', 'Den']
-        how_far = 'nozzle'
+        how_far = ''
         check = 'HiResNewAMR'
         folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
 
@@ -222,9 +221,9 @@ if __name__ == '__main__':
         vmin_diss = 1e14 #1e14
         vmax_diss = 1e19
         fig, ax2 = plt.subplots(1, 1, figsize = (14,7))
-        Diss_flat = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/test/{how_far}Dissproj{snap}.npy')
-        x_radii_diss = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/test/{how_far}Dissxarray.npy')
-        y_radii_diss = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/test/{how_far}Dissyarray.npy')
+        Diss_flat = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/{how_far}Dissproj{snap}.npy')
+        x_radii_diss = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/{how_far}Dissxarray.npy')
+        y_radii_diss = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/{how_far}Dissyarray.npy')
         Diss_flat *= prel.en_converter/(prel.tsol_cgs * prel.Rsol_cgs**2)
         img = ax2.pcolormesh(x_radii_diss/apo, y_radii_diss/apo, np.abs(Diss_flat).T, cmap = 'viridis',
                             norm = colors.LogNorm(vmin = vmin_diss, vmax = vmax_diss))

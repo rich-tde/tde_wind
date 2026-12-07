@@ -95,7 +95,7 @@ if __name__ == "__main__":
     compton = 'Compton'
     check = 'MG' 
     snap = 429
-    generat = 5000
+    generat = 7500
     choice = 'split_stream'
     snr_thresh = 5
 
@@ -243,7 +243,7 @@ if __name__ == "__main__":
             
             gs = gridspec.GridSpec(1, 3, wspace = 0.08) 
             axPmesh = figmesh.add_subplot(gs[0, 0], projection='mollweide')
-            img = axPmesh.pcolormesh(lon_mesh, lat_mesh, P_grid*100, cmap='viridis', vmin = 0.1, vmax = 3)
+            img = axPmesh.pcolormesh(lon_mesh, lat_mesh, P_grid*100, cmap='viridis', vmin = 0.1, vmax = 4)
             snr_contour = axPmesh.contour(
                 lon_mesh, lat_mesh, np.ma.masked_invalid(snr_P_grid),
                 levels=[snr_thresh], colors='white', linewidths=4)

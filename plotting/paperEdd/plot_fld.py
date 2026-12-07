@@ -49,10 +49,11 @@ snaps, tfb, Lum = data[:, 0], data[:, 1], data[:, 2]
 snaps, Lum, tfb = sort_list([snaps, Lum, tfb], tfb, unique=True) 
 snaps = snaps.astype(int)
 idx_maxLum = np.argmax(Lum)
+print('max Lum', np.max(Lum), 'at snap', snaps[idx_maxLum], f'({tfb[idx_maxLum]} t_fb)')
 
-if m ==4:
+if m == 4:
     dataDiss = np.loadtxt(f'{abspath}/data/{folder}/1.paperEdd/Rdiss_{check}.csv', delimiter=',', dtype=float, skiprows=1)
-    dataDissIon = np.loadtxt(f'{abspath}/data/{folder}/1.paperEdd/Rdiss_{check}ionizationHe.csv', delimiter=',', dtype=float, skiprows=1)
+    dataDissIon = np.loadtxt(f'{abspath}/data/{folder}//Rdiss_{check}ionizationHe.csv', delimiter=',', dtype=float, skiprows=1)
     tfbdiss_split, LDissAb, LdissBl =  dataDissIon[:,1], dataDissIon[:,3] * prel.en_converter/prel.tsol_cgs, dataDissIon[:,5] * prel.en_converter/prel.tsol_cgs
     _, tfbmdot, mfallH, _, _, _, _, _, tot_IE_H, tot_Rad_H = \
                 np.loadtxt(f'{abspath}/data/{folder}/1.paperEdd/wind/Mdot_HiResNewAMR05aminmean.csv', 
@@ -71,8 +72,6 @@ meancol, mediancol, _, _ = statistics_col(snaps, np.concatenate((params, [n, com
 medianTemprad_ph = np.zeros(len(snaps))
 f_ph = np.zeros(len(snaps))
 for i, snap in enumerate(snaps):
-    # x_ph, y_ph, z_ph, vol_ph, den_ph, Temp_ph, RadDen_ph, Vx_ph, Vy_ph, Vz_ph, Press_ph, IE_den_ph, alpha_ph, _, _, _ = \
-    #     np.loadtxt(f'{abspath}/data/{folder}/photo/{check}_photo{snap}.txt')
     photo = np.load(f'{abspath}/data/{folder}/photo/{check}_photo{snap}.npz')
     x_ph, y_ph, z_ph, den_ph, vol_ph, RadDen_ph, Temp_ph, Vx_ph, Vy_ph, Vz_ph, Press_ph, IE_den_ph, alpha_ph= \
         photo['x'], photo['y'], photo['z'], photo['den'], photo['vol'], photo['radden'], photo['temp'], photo['vx'], photo['vy'], photo['vz'], photo['P'], photo['ieden'], photo['alpha_rossland']
@@ -85,6 +84,11 @@ for i, snap in enumerate(snaps):
         kappa = one_over_kappa_ph**(-1)
         print('kappa at max L:', kappa)
     r_ph = np.sqrt(x_ph**2 + y_ph**2 + z_ph**2)
+    if snap == 180:
+        v_ph = np.sqrt(Vx_ph**2 + Vy_ph**2 + Vz_ph**2)
+        v_esc_rp = np.sqrt(2*prel.G*Mbh/Rt)
+        # print(v_ph/v_esc_rp)
+        print(r_ph/v_ph*prel.tsol_cgs/t_fall_cgs)
     vel_ph = np.sqrt(Vx_ph**2 + Vy_ph**2 + Vz_ph**2)
     mass_ph = den_ph * vol_ph
     oe_ph = orb.orbital_energy(r_ph, vel_ph, mass_ph, params, prel.G)
@@ -144,7 +148,7 @@ cbar = fig.colorbar(img, orientation = 'horizontal')
 cbar.set_label(r'$f\equiv N_{\rm ph, unbound}/N_{\rm obs}$')
 cbar.ax.tick_params(which='major', length = 5)
 cbar.ax.tick_params(which='minor', length = 3) 
-axL.text(0.15, 1.4*Ledd_cgs, r'$L_{\rm Edd} (\kappa_{\rm p})$', fontsize = 20)
+axL.text(0.05, 1.4*Ledd_cgs, r'$L_{\rm Edd} (\kappa_{\rm p})$', fontsize = 20)
 axL.set_ylim(9e37, 4e43)
 axL.plot(tfbdiss, LDiss, '--', c= 'gray', label = r'$L_{\rm diss}$')
 # else:
@@ -203,4 +207,54 @@ ax.set_xlim(-.1, np.max(tfb))
 ax.grid()
 ax.legend(fontsize = 18)
 
-# %%
+if m == 4:
+    print('Compare with MG')
+    from scipy.integrate import trapezoid
+    freq_edges = np.loadtxt(f'{abspath}/src/Opacity/fromRICH/MG/frequency_edges.txt')
+    snaps_MG = np.arange(107, 430)
+    Lum_MG = []
+    tfb_MG = []
+    # Lum_MG_tot = []
+    for i, snapMG in enumerate(snaps_MG):
+        if snapMG == 386:
+            continue
+        dataMG = np.loadtxt(f'{abspath}/data/R0.47M0.5BH10000beta1S60n1.5ComptonMG/snap_{snapMG}/L_snap_{snapMG}.txt')
+        dataMG = np.transpose(dataMG)
+        tfb_MG.append(np.loadtxt(f'{abspath}/data/R0.47M0.5BH10000beta1S60n1.5ComptonMG/snap_{snapMG}/Time_snap_{snapMG}.txt') * prel.tsol_cgs / t_fall_cgs)
+        Lum_freq = np.zeros(len(dataMG))
+        # Lum_MG_tot.append(np.mean(dataMG))
+        for g in np.arange(len(freq_edges)-1):
+            Lum_freq[g] = np.sum(dataMG[g,:])
+        Lum_MG.append(Lum_freq)
+    Lum_MG = np.array(Lum_MG)
+    Lum_MG_tot = np.sum(Lum_MG, axis=1)/len(dataMG[0])
+    print('max Lum MG', np.max(Lum_MG_tot), 'at snap', snaps_MG[np.argmax(Lum_MG_tot)], f'({tfb_MG[np.argmax(Lum_MG_tot)]} t_fb)')
+
+    plt.figure(figsize=(10, 7))
+    plt.plot(tfb, Lum, label = 'FLD', c = 'k')
+    plt.plot(tfb_MG, Lum_MG_tot, label = 'MG', c = 'r')
+    plt.yscale('log')
+    plt.ylim(9e37, 5e43)
+    plt.ylabel(r'Luminosity (erg/s)')
+    plt.xlabel(r'$t / t_{\rm fb}$')
+    plt.grid()
+
+if m == 5:
+    print('Check the difference from not cutting underflow cells')
+    data = np.loadtxt(f'{abspath}/data/{folder}/test_NOcutunderflow_fld/{check}_red.csv', delimiter=',', dtype=float)
+    snaps_U, tfb_U, Lum_U = data[:, 0], data[:, 1], data[:, 2]
+    snaps_U, Lum_U, tfb_U = sort_list([snaps_U, Lum_U, tfb_U], tfb_U, unique=True) 
+    snaps_U = snaps_U.astype(int)
+    Lum_check = np.zeros(len(snaps_U))
+    r_ph_check = np.zeros(len(snaps_U))
+    r_ph_U = np.zeros(len(snaps_U))
+    for i, snap in enumerate(snaps_U):
+        print(snap)
+        photo_U = np.load(f'{abspath}/data/{folder}/test_NOcutunderflow_fld/photo/{check}_photo{snap}.npz')
+        x_ph, y_ph, z_ph = photo_U['x'], photo_U['y'], photo_U['z']
+        r_ph_U[i] = np.median(np.sqrt(x_ph**2 + y_ph**2 + z_ph**2))
+        Lum_check[i] = Lum[np.argmin(np.abs(snaps - snap))]
+        r_ph_check[i] = medianRph[np.argmin(np.abs(snaps - snap))]
+    plt.figure(figsize=(10, 7))
+    plt.scatter(tfb_U, Lum_U/Lum_check)
+    plt.scatter(tfb_U, r_ph_U/r_ph_check)

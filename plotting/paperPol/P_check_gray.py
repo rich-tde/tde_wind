@@ -17,10 +17,9 @@ mstar = .5
 Rstar = .47
 n = 1.5
 compton = 'Compton'
-check = 'MG' 
-group = 2
+check = 'MG' # 'MG' or 'HiResNewAMR'
 snap = 250
-generat = 5000
+generat = 7500
 choice = 'split_stream'
 
 folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
@@ -38,13 +37,13 @@ if check == 'MG':
     observers_xyz = hp.pix2vec(8, range(hp.nside2npix(8)))
     observers_xyz = np.array(observers_xyz)
     x_fld, y_fld, z_fld = observers_xyz[0], observers_xyz[1], observers_xyz[2]
-    group = 2
+    group = 8
     time = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/Time_snap_{snap}.txt')
     time *= prel.tsol_cgs/tfallback_cgs
     photo = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/Rphoto_snap_{snap}.txt')
-    Lum_fld = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/L_snap_{snap}.txt') # to make it not isotropic
+    Lum_fld = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/L_snap_{snap}.txt') 
     r_ph_fld = photo[:, group]
-    Lum_fld /= len(x_fld) # because I compute it as isotropic eqivalent luminosity
+    Lum_fld /= len(x_fld) # because it is computed as isotropic eqivalent luminosity
     data = extract_poli(path_file,
             fields=[f"forward_group_{group}_luminosity",
                     f"photosphere_g{group}_radius_tau_total"])  
@@ -59,22 +58,25 @@ else:
     snaps_fld = snaps_fld.astype(int)
     idx_time_fld = np.argmin(np.abs(snaps_fld - snap))
     time = tfb_fld[idx_time_fld]
-    photo = np.load(f'{abspath}/data/{folder_fld}/photo/HiResNewAMR_photo{snap}_absscatt5000.npz')
+    photo = np.load(f'{abspath}/data/{folder_fld}/photo/HiResNewAMR_photo{snap}_absscatt.npz')
     # photo = np.load(f'{abspath}/data/{folder_fld}/photo/HiResNewAMR_photo{snap_fld}.npz')
-    x_fld, y_fld, z_fld, Lum_fld, tau_fld = photo['x'], photo['y'], photo['z'], photo['Lum'], photo['los']
-    Lum_fld /= 192 # because I compute it as isotropic eqivalent luminosity
+    x_fld, y_fld, z_fld, Lum_iso_fld, tau_fld = photo['x'], photo['y'], photo['z'], photo['Lum'], photo['los']
+    Lum_fld = Lum_iso_fld / 192 # because I compute it as isotropic eqivalent luminosity
     r_ph_fld = np.sqrt(x_fld**2 + y_fld**2 + z_fld**2)*prel.Rsol_cgs # MC will be in cm
     figtau, axtau = plt.subplots(1, 1, figsize=(10, 8))
     axtau.grid()
     axtau.legend(fontsize=18)
-    axtau.set_ylabel(r'$\tau_{\rm total}$', fontsize=20)
-    axtau.set_xlabel('Observer number', fontsize=20)
+    axtau.set_ylabel(r'$\tau_{\rm ph}$')
+    axtau.set_xlabel('Observer number')
     axtau.axhline(2/3, color='gray', ls='--', lw=1)
 
     data = extract_poli(path_file,
             fields=["forward_luminosity",
                     "photosphere_grey_radius_tau_total",
-                    "grey_luminosity"])
+                    "grey_luminosity",
+                    "photosphere_emission_surface_grey_radius", #Idk but worst than photosphere_grey_radius_tau_total
+                    "photosphere_emission_surface_radius", #Idk but worst than photosphere_grey_radius_tau_total
+                    "photosphere_integrated_radius_tau_total"]) #Idk but worst than photosphere_grey_radius_tau_total
     r_ph = data["photosphere_grey_radius_tau_total"]
     Lum = data["forward_luminosity"]
     Lum_grey = data["grey_luminosity"]
@@ -101,8 +103,9 @@ Lum_med_idx = np.zeros(len(indices_sec))
 Lum_grey_med_idx = np.zeros(len(indices_sec))
 for i, indices in enumerate(indices_sec):
     rph_med_idx[i] = np.median(r_ph[indices])
-    Lum_grey_med_idx[i] = np.median(Lum_grey[indices])
     Lum_med_idx[i] = np.median(Lum[indices])
+    if check == 'HiResNewAMR':
+        Lum_grey_med_idx[i] = np.median(Lum_grey[indices])
 
 figc, (axR, axL) = plt.subplots(1, 2, figsize=(16, 8))
 for i in range(len(indices_sec)):

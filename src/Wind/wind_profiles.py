@@ -33,7 +33,7 @@ from plotting.paperWind.spectra_lc import planck_nu
 #
 # PARAMS
 #
-m = 4
+m = 5
 Mbh = 10**m
 beta = 1
 mstar = .5
@@ -63,7 +63,7 @@ Ledd_cgs = Ledd_sol * prel.en_converter/prel.tsol_cgs
 Medd_cgs = Medd_sol * prel.Msol_cgs/prel.tsol_cgs
 
 # Load opacity tables
-opac_path = f'{abspath}/src/Opacity'
+opac_path = f'{abspath}/src/Opacity/fromRICH'
 T_cool = np.loadtxt(f'{opac_path}/T.txt')
 Rho_cool = np.loadtxt(f'{opac_path}/rho.txt')
 rossland = np.loadtxt(f'{opac_path}/ross.txt')
@@ -85,11 +85,11 @@ def profiles(loadpath, snap, ray_params, which_obs, which_part = '', what_varies
         ray_array = np.linspace(0, np.pi, Nray)
         delta_theta = ray_array[1] - ray_array[0]
     data = op.make_tree(loadpath, snap)
-    X, Y, Z, Vol, Den, Mass, VX, VY, VZ, T, Press, IE_den, Rad_den, Temp = \
-        data.X, data.Y, data.Z, data.Vol, data.Den, data.Mass, data.VX, data.VY, data.VZ, data.Temp, data.Press, data.IE, data.Rad, data.Temp
+    X, Y, Z, Vol, Den, Mass, VX, VY, VZ, Press, IE_den, Rad_den, Temp = \
+        data.X, data.Y, data.Z, data.Vol, data.Den, data.Mass, data.VX, data.VY, data.VZ, data.Press, data.IE, data.Rad, data.Temp
     cut = Den > 1e-19
-    X, Y, Z, Vol, Den, Mass, VX, VY, VZ, T, Press, IE_den, Rad_den, Temp = \
-        make_slices([X, Y, Z, Vol, Den, Mass, VX, VY, VZ, T, Press, IE_den, Rad_den, Temp], cut)
+    X, Y, Z, Vol, Den, Mass, VX, VY, VZ, Press, IE_den, Rad_den, Temp = \
+        make_slices([X, Y, Z, Vol, Den, Mass, VX, VY, VZ, Press, IE_den, Rad_den, Temp], cut)
     Rsph = np.sqrt(X**2 + Y**2 + Z**2)  
     dim_cell = Vol**(1/3)
     indices_all = np.arange(len(X))
@@ -118,8 +118,8 @@ def profiles(loadpath, snap, ray_params, which_obs, which_part = '', what_varies
         cut = np.logical_and(V_r < 0, bern < 0)
     if what_varies == 'theta':
         cut = np.logical_and(cut, np.abs(Rsph - r_fixed) < dim_cell)
-    X, Y, Z, Rsph, Vol, Den, Mass, V_r, T, Press, IE_den, Rad_den, dim_cell, bern, Temp = \
-        make_slices([X, Y, Z, Rsph, Vol, Den, Mass, V_r, T, Press, IE_den, Rad_den, dim_cell, bern, Temp], cut)       
+    X, Y, Z, Rsph, Vol, Den, Mass, V_r, Press, IE_den, Rad_den, dim_cell, bern, Temp = \
+        make_slices([X, Y, Z, Rsph, Vol, Den, Mass, V_r, Press, IE_den, Rad_den, dim_cell, bern, Temp], cut)       
     indices = np.arange(len(X))
     # print(f'For {which_part}, Vr is non positive for: ', indices[V_r <= 0])
     # print(f'For {which_part}, Bern is non positive for: ', indices[bern <= 0])
@@ -333,7 +333,7 @@ if compute:
         snaps, tfb = select_snap(m, check, mstar, Rstar, beta, n, compton, time = True) 
         snaps, tfb = snaps[snaps>75], tfb[snaps>75]
     else:
-        snaps = [109]
+        snaps = [259]
     for snap in snaps: 
         print(snap, flush = True)
         if alice:
@@ -352,6 +352,7 @@ if compute:
 else:
     which_plot = 'single_time' # 'time_compare' or 'single_time' 
     # arrange for plotting
+    what_varies = 'r'
     observers_xyz = np.array(hp.pix2vec(prel.NSIDE, range(prel.NPIX))) # shape is 3,N
     x_obs, y_obs, z_obs = observers_xyz[0], observers_xyz[1], observers_xyz[2]
     indices_obs, label_obs, colors_obs, _, _, _ = op.choose_observers(observers_xyz, which_obs)
@@ -375,17 +376,25 @@ else:
         y_test1 = op.draw_line(x_test, [9e4, -1], 'powerlaw')
         y_test23 = op.draw_line(x_test, [3.5e5, -2/3], 'powerlaw')
         y_test2 = op.draw_line(x_test, [2e-7, -2], 'powerlaw')
-        axd.set_ylim(2e-13, 1e-5)
-        axV.set_ylim(1.5e3, 1.5e4)
         axT.set_ylim(8e3, 1e6)
-        axM.set_ylim(1e2, 1e7)
-        axC.set_ylim(1e2, 1e7)
         axLadv.set_ylim(1e-2, 1e2)
-        axLkin.set_ylim(1e-1, 5e2) 
         axratio.set_ylim(1e-2, 1.1)
         axratioM.set_ylim(1e-2, 1.1)
-        axx.set_ylim(10, 7e4)
         axk.set_ylim(1e-1, 40)
+        if m == 4:
+            axd.set_ylim(2e-13, 1e-5)
+            axV.set_ylim(1.5e3, 1.5e4)
+            axM.set_ylim(1e2, 1e7)
+            axC.set_ylim(1e2, 1e7)
+            axLkin.set_ylim(1e-1, 5e2) 
+            axx.set_ylim(10, 7e4)
+        elif m == 5:
+            axd.set_ylim(1e-13, 5e-6)
+            axV.set_ylim(3e3, 5e4)
+            axM.set_ylim(5e1, 1e7)
+            axC.set_ylim(5e1, 1e6)
+            axLkin.set_ylim(1e-1, 5e2) 
+            axx.set_ylim(10, 1e5)
         axd.text(0.8*apo*norm, 0.2*axd.get_ylim()[1], r'$r_{\rm a}$', fontsize = 20, color = 'gray', rotation = 90)   
         axd.plot(x_test, y_test2, c = 'gray', ls = '-.', label = r'$\rho \propto r^{-2}$')
         axd.text(71, 1.2e-11, r'$\rho \propto r^{-2}$', fontsize = 18, color = 'gray', rotation = -20)            
@@ -405,10 +414,10 @@ else:
         line_styles_parts = ['-.', '--', '-']
         
     else:
-        snaps = [109] 
-        which_parts = ['wind']#['outflow', 'wind']#, 'acc'] 
-        labels_parts =  ['wind'] #['(unbound + bound) Outflow', 'Unbound outflow (wind)']#, 'Accretion'] #['Unbound outflow (wind)']#
-        line_styles_parts = ['-'] #['--', '-']#, '-.'] 
+        snaps = [201] 
+        which_parts = ['outflow', 'wind']#, 'acc'] 
+        labels_parts =  ['(unbound + bound) Outflow', 'Unbound outflow (wind)']#, 'Accretion'] #['Unbound outflow (wind)']#
+        line_styles_parts = ['--', '-']#, '-.'] 
 
     handles_color = []
     labels_color = []
@@ -460,7 +469,7 @@ else:
         for k, which_part in enumerate(which_parts):
             profiles = np.load(f'{abspath}/data/{folder}/wind/{what_varies}_profile/{what_varies}{r_chosen_name}{isot}_profSec{snap}_{which_obs}_{which_part}.npy', allow_pickle=True).item()
             for i, lab in enumerate(profiles.keys()):
-                if label_obs[i] == 'South pole' or rtr_nonzero_medians[i]==0:
+                if label_obs[i] == 'South pole':# or rtr_nonzero_medians[i]==0:
                     print('no Rtr for ', label_obs[i], ' or South pole')
                     continue 
                 if which_plot == 'single_time':
@@ -644,8 +653,8 @@ else:
     for ax in all_axes: 
         if ax in [axd, axT]:
             ax.legend(handles=proxy_lines, fontsize=17, 
-                    loc='lower left' if what_varies == 'r' else 'upper left',          # anchor corner of the second legend
-                    bbox_to_anchor=(0, 0) if what_varies == 'r' else (0, .75))
+                    loc='lower left' if np.logical_and(m==4, what_varies == 'r') else 'upper left',          # anchor corner of the second legend
+                    bbox_to_anchor=(0, 0) if np.logical_and(m==4,what_varies == 'r') else (0, .99))
         ax.tick_params(axis='both', which='minor', length = 8, width = 1)
         ax.tick_params(axis='both', which='major', length = 15, width = 1.5)
         if what_varies == 'r':
@@ -672,9 +681,12 @@ else:
     figr.tight_layout()
     figr.suptitle(f't = {np.round(tfb,2)} ' + r'$t_{\rm fb}$', fontsize = 22)
     figr.tight_layout()
-    if snap == 151:
-        figx.savefig(f'{abspath}/Figs/2.paperWind/opacity.pdf', dpi=300, bbox_inches='tight')
-    figx.savefig(f'{abspath}/Figs/{folder}/Wind/r_profile/opacity{snap}.png', dpi=300, bbox_inches='tight')
+    if m == 4:
+        if snap == 151:
+            figx.savefig(f'{abspath}/Figs/2.paperWind/opacity.pdf', dpi=300, bbox_inches='tight')
+    else:
+        figx.savefig(f'{abspath}/Figs/{folder}/Wind/{what_varies}_profile/opacity{snap}.png', dpi=300, bbox_inches='tight')
+        fig.savefig(f'{abspath}/Figs/{folder}/Wind/{what_varies}_profile/profile{snap}.png', dpi=300, bbox_inches='tight')
 
     # if which_plot == 'time_compare':
     #     fig.savefig(f'{abspath}/Figs/{folder}/Wind/{what_varies}_profile/den_{what_varies}{r_chosen_name}_evol.png', bbox_inches = 'tight')

@@ -31,7 +31,7 @@ from Utilities.sections import make_slices
 import src.orbits as orb
 
 #%% Choose parameters -----------------------------------------------------------------
-m = 4
+m = 5
 Mbh = 10**m
 beta = 1
 mstar = .5

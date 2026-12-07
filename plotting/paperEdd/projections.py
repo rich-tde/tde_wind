@@ -338,7 +338,7 @@ if proj_movie:
     median_tempph = np.zeros(len(snaps))
 
     for i, snap in enumerate(snaps):
-        if snap not in np.arange(0, 250, 10):
+        if snap not in np.arange(0, 250, 2):
             continue
         print(snap)
         photo = np.load(f'/Users/paolamartire/shocks/data/{folder}/photo/{check}_photo{snap}.npz')
@@ -356,6 +356,8 @@ if proj_movie:
         
         if n_panels == 3:
             flat_diss = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/Dissproj{snap}.npy')
+            x_dissproj = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/Dissxarray.npy')
+            y_dissproj = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/Dissyarray.npy')
             flat_diss_cgs = flat_diss * prel.en_den_converter * prel.Rsol_cgs / prel.tsol_cgs# [erg/s/cm2]
             # make =1 the nan values so they disappera with logcolor
             flat_diss_cgs_plot = flat_diss_cgs
@@ -363,7 +365,7 @@ if proj_movie:
             flat_diss_cgs_plot[flat_diss_cgs_plot == 0] = 1
 
             fig, (axd, axDiss, axLC) = plt.subplots(1,3, figsize = (50,16), gridspec_kw={'width_ratios': [1, 1, 0.8]})
-            img = axDiss.pcolormesh(x_denproj/Rt, y_denproj/Rt, flat_diss_cgs.T, \
+            img = axDiss.pcolormesh(x_dissproj/Rt, y_dissproj/Rt, flat_diss_cgs.T, \
                             cmap = 'viridis', norm = colors.LogNorm(vmin = 1e14, vmax = 1e19))
             cbar = plt.colorbar(img, orientation = 'horizontal', pad = 0.15)
             cbar.set_label(r'Dissipation energy column density [erg s$^{-1}$cm$^{-2}]$', fontsize = 50)
@@ -377,6 +379,8 @@ if proj_movie:
         elif n_panels == 2:
             # fig, (axd, axLC) = plt.subplots(1,2, figsize = (45,21))    
             flat_diss = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/Dissproj{snap}.npy')
+            x_dissproj = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/Dissxarray.npy')
+            y_dissproj = np.load(f'/Users/paolamartire/shocks/data/{folder}/projection/Dissyarray.npy')
             flat_diss_cgs = flat_diss * prel.en_den_converter * prel.Rsol_cgs / prel.tsol_cgs# [erg/s/cm2]
             # make =1 the nan values so they disappera with logcolor
             flat_diss_cgs_plot = flat_diss_cgs
@@ -384,7 +388,7 @@ if proj_movie:
             flat_diss_cgs_plot[flat_diss_cgs_plot == 0] = 1
 
             fig, (axd, axDiss) = plt.subplots(1,2, figsize = (45,21))    
-            img = axDiss.pcolormesh(x_denproj/Rt, y_denproj/Rt, flat_diss_cgs.T, \
+            img = axDiss.pcolormesh(x_dissproj/Rt, y_dissproj/Rt, flat_diss_cgs.T, \
                             cmap = 'viridis', norm = colors.LogNorm(vmin = 1e14, vmax = 1e19))
             cbar = plt.colorbar(img, orientation = 'horizontal', pad = 0.15)
             cbar.set_label(r'Dissipation energy column density [erg s$^{-1}$cm$^{-2}]$', fontsize = 50)
