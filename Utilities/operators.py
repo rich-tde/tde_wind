@@ -9,21 +9,22 @@ from -pi in -x to second, first, fourth and third (pi) quadrant.
 6) Compute the div/grad for old stuff.
 """
 import sys
-
-from matplotlib import cm
-sys.path.append('/Users/paolamartire/shocks')
-
 from Utilities.isalice import isalice
 alice, plot = isalice()
+if alice:
+    abspath = '/home/martirep/data1/postprocess/tde'
+else:
+    abspath = '/Users/paolamartire/shocks'
 
+sys.path.append(abspath)
 import numpy as np
+from matplotlib import cm
 import matplotlib.pyplot as plt
 from sklearn.neighbors import KDTree
-import k3match
 import math
-import numba
 from scipy.interpolate import griddata
-import Utilities.prelude
+import Utilities.prelude as prel
+from src import orbits as orb
 
 def to_cylindric(x,y):
     radius = np.sqrt(x**2+y**2)
@@ -174,6 +175,40 @@ def find_step(theta_arr, i):
     else:
         step = theta_arr[1] - theta_arr[0]
     return step
+
+def get_snapshot_time(Mbh, Rstar, mstar, beta, n, compton, check, snap):
+    """
+    Return the snapshot time in units of t_fb.
+    """
+    folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
+    params = [Mbh, Rstar, mstar, beta]
+    things = orb.get_things_about(params)
+    tfallback = things['t_fb_days']
+    tfallback_cgs = tfallback * 24 * 3600
+
+    if check == "MG":
+        time_path = (
+            f"{abspath}/data/{folder}/snap_{snap}/"
+            f"Time_snap_{snap}.txt")
+
+        time = np.loadtxt(time_path)
+
+        return time * prel.tsol_cgs / tfallback_cgs
+
+    else:
+        data_fld = np.loadtxt(
+            f"{abspath}/data/{folder}/{check}_red.csv",
+            delimiter=",",
+            dtype=float)
+
+        snaps_fld = data_fld[:, 0].astype(int)
+        tfb_fld = data_fld[:, 1]
+
+        idx = np.argmin(np.abs(snaps_fld - snap))
+
+        return tfb_fld[idx]
+
+    raise ValueError(f"Unknown check mode: {check}")
 
 def choose_sections(X, Y, Z, choice):
     # angles are defined considering alpha=0 at the orbital plane and alpha increasing towards the North pole.

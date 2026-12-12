@@ -5,13 +5,12 @@ import sys
 sys.path.append(abspath)
 import numpy as np
 import matplotlib.pyplot as plt
-from math import radians
 import Utilities.prelude as prel
+from Utilities.basic_units import radians
 from src import orbits as orb
 from Utilities.operators import split_cells
 from plotting.paperPol.P_moll import extract_poli
-from Utilities.basic_units import radians
-import Utilities.prelude as prel
+from Utilities.operators import get_snapshot_time
 
 m = 4
 Mbh = 10**m
@@ -24,14 +23,22 @@ check = 'MG'
 generat = 7500
 snr_thresh = 5
 snaps = [250, 279, 320, 360, 393, 429]
-lines_group = ['-', '--', ':']
 choice = 'split_stream'
-snr_thresh = 5
 how = 'mix_bands' #'' or 'mix_bands'
-if how == 'mix_bands':
+if how == "mix_bands":
     groups = np.arange(10)
-elif how == '':
+else:
     groups = [2, 4, 6, 8]
+
+# Frequency groups used for broad-band quantities.
+# Python slices are [start:end), so:
+# Optical -> groups 1, 2
+# UV      -> groups 3, 4
+# X-ray   -> groups 8, 9
+BAND_SLICES = {
+    "Optical": slice(1, 3),
+    "UV": slice(3, 5),
+    "X-ray": slice(8, None)}
 
 folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
 params = [Mbh, Rstar, mstar, beta]
@@ -41,33 +48,28 @@ tfallback_cgs = tfallback * 24 * 3600
 
 tfbs = np.zeros(len(snaps))
 Pangle_tot = np.zeros(len(snaps))
-P_evol = {}
 P_gray_evol = []
 snr_P_gray_evol = []
+P_evol = {}
 P_evol_arr = []
 P_16_arr = []
 P_84_arr = []
 X_op_arr = []
 snr_P_evol_arr = []
 Pangle_evol = []
+Pangle_16evol = []
+Pangle_84evol = []
 for s, snap in enumerate(snaps):  
-    if check == 'MG':
-        time = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/Time_snap_{snap}.txt')
-        tfbs[s] = time*prel.tsol_cgs/tfallback_cgs
-        print(tfbs[s])
-    if check == 'HiResNewAMR':
-        folder_fld = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}HiResNewAMR'
-        data_fld = np.loadtxt(f'{abspath}/data/{folder_fld}/HiResNewAMR_red.csv', delimiter=',', dtype=float)
-        snaps_fld, tfb_fld, Lum_fld = data_fld[:, 0], data_fld[:, 1], data_fld[:, 2]
-        snaps_fld = snaps_fld.astype(int)
-        idx_time_fld = np.argmin(np.abs(snaps_fld - snap))
-        tfbs[s] = tfb_fld[idx_time_fld]
+    tfbs[s] = get_snapshot_time(Mbh, Rstar, mstar, beta, n, compton, check, snap)
 
-    if snap == 320:
+    if snap in [250, 320]:
         path_file =  f'{abspath}/TDE/{folder}/Polarization/{snap}/tde_10000polarization{snap}.vtk'
     else:
         path_file =  f'{abspath}/TDE/{folder}/Polarization/{snap}/tde_{generat}polarization{snap}.vtk'
 
+    # -------------------------------------------------------------------------
+    # Gray polarization
+    # -------------------------------------------------------------------------
     data_gray = extract_poli(
                 path_file,
                 fields=["forward_polarization_degree",
@@ -83,36 +85,54 @@ for s, snap in enumerate(snaps):
     longitude_moll = phi 
     latitude_moll = np.pi/2 - theta
     indices_sec, labels_sec, color_obs = split_cells(x, y, z, choice=choice)
+
     P_gray = data_gray["forward_polarization_degree"]
     snr_P_gray = data_gray["forward_polarization_snr"]
     Pangle = data_gray["forward_polarization_angle"]
-    Pangle_tot[s] = np.median(Pangle[snr_P_gray > snr_thresh])
-    P_med_idx = np.zeros(len(indices_sec))
-    snr_P_med_idx = np.zeros(len(indices_sec))
-    Pangle_med_idx = np.zeros(len(indices_sec))
+
+    # Total polarization angle
+    valid = snr_P_gray > snr_thresh
+    Pangle_tot[s] = (np.median(Pangle[valid])
+                        if np.any(valid)
+                        else np.nan)
+    # Gray polarization statistics in each angular sector
+    P_med_sec = np.full(len(indices_sec), np.nan)
+    snr_P_med_sec = np.full(len(indices_sec), np.nan)
+    Pangle_med_sec = np.full(len(indices_sec), np.nan)
+    Pangle_16_sec = np.full(len(indices_sec), np.nan)
+    Pangle_84_sec = np.full(len(indices_sec), np.nan)
+
     for i, indices in enumerate(indices_sec):
         P_sector = P_gray[indices]
         snr_P_sector = snr_P_gray[indices]
         Pangle_sector = Pangle[indices]
-        P_tocare = P_sector[snr_P_sector > snr_thresh]
-        snr_P_tocare = snr_P_sector[snr_P_sector > snr_thresh]
-        Pangle_tocare = Pangle_sector[snr_P_sector > snr_thresh]
-        P_med_idx[i] = np.median(P_tocare) if len(P_tocare) > 0 else np.nan
-        snr_P_med_idx[i] = np.median(snr_P_tocare) if len(snr_P_tocare) > 0 else np.nan
-        Pangle_med_idx[i] = np.median(Pangle_tocare) if len(Pangle_tocare) > 0 else np.nan
-    P_gray_evol.append(P_med_idx)
-    snr_P_gray_evol.append(snr_P_med_idx)
-    Pangle_evol.append(Pangle_med_idx)
+        valid = snr_P_sector > snr_thresh
 
+        if np.any(valid):
+            P_med_sec[i] = np.median(P_sector[valid])
+            snr_P_med_sec[i] = np.median(snr_P_sector[valid])
+            Pangle_med_sec[i] = np.median(Pangle_sector[valid])
+            Pangle_16_sec[i] = np.percentile(Pangle_sector[valid], 16)
+            Pangle_84_sec[i] = np.percentile(Pangle_sector[valid], 84)
+
+    P_gray_evol.append(P_med_sec)
+    snr_P_gray_evol.append(snr_P_med_sec)
+    Pangle_evol.append(Pangle_med_sec)
+    Pangle_16evol.append(Pangle_16_sec)
+    Pangle_84evol.append(Pangle_84_sec)
+
+    # -------------------------------------------------------------------------
+    # Frequency-dependent polarization
+    # -------------------------------------------------------------------------
     P_group = []
     snr_P_group = []
     P_16_group = []
     P_84_group = []
     P_group_all = []
-    P_16_group_all = []
-    P_84_group_all = []
+    # P_16_group_all = []
+    # P_84_group_all = []
+    # X_op_group = []
     L_group_all = []
-    X_op_group = []
     for group in groups:
         data = extract_poli(
             path_file,
@@ -127,112 +147,134 @@ for s, snap in enumerate(snaps):
         Lum = data[f'forward_group_{group}_luminosity']
         r_th = data[f"photosphere_g{group}_radius_thermalization"]
         r_ph = data[f"photosphere_g{group}_radius_tau_total"]
+
         # check if any ratio r_th/r_ph > 1
         if np.any(r_th/r_ph > 1):
-            idx_wrong = np.where(r_th/r_ph > 1)[0]
-            print(f"Warning: r_th/r_ph > 1 for group {group} at indices {idx_wrong}")
-            print(f"r_th/r_ph values: {r_th[idx_wrong] / r_ph[idx_wrong]}")
-            
-        if how == 'mix_bands':
-            P[snr_P < snr_thresh] = np.nan
-            P_group_all.append(P)
-            # Lum[snr_P < snr_thresh] = np.nan
+            sec_wrong = np.where(r_th/r_ph > 1)[0]
+            print(f"Warning: r_th/r_ph > 1 for group {group} at indices {sec_wrong}")
+            print(f"r_th/r_ph values: {r_th[sec_wrong] / r_ph[sec_wrong]}")
+
+        if how == "mix_bands":
+            P_filtered = P.copy()
+            P_filtered[snr_P < snr_thresh] = np.nan
+            P_group_all.append(P_filtered)
             L_group_all.append(Lum)
 
         elif how == '':
-            P_med_idx = np.zeros(len(indices_sec))
-            P_16_idx = np.zeros(len(indices_sec))
-            P_84_idx = np.zeros(len(indices_sec))
-            snr_P_med_idx = np.zeros(len(indices_sec))
+            P_med_sec = np.full(len(indices_sec), np.nan)
+            P_16_sec = np.full(len(indices_sec), np.nan)
+            P_84_sec = np.full(len(indices_sec), np.nan)
+            snr_P_med_sec = np.full(len(indices_sec), np.nan)
             for i, indices in enumerate(indices_sec):
                 P_sector = P[indices]
                 snr_P_sector = snr_P[indices]
-                P_tocare = P_sector[snr_P_sector > snr_thresh]
-                snr_P_tocare = snr_P_sector[snr_P_sector > snr_thresh]
-                P_med_idx[i] = np.median(P_tocare) if len(P_tocare) > 0 else np.nan
-                P_16_idx[i] = np.percentile(P_tocare, 16) if len(P_tocare) > 0 else np.nan
-                P_84_idx[i] =  np.percentile(P_tocare, 84) if len(P_tocare) > 0 else np.nan
-                snr_P_med_idx[i] = np.median(snr_P_tocare) if len(snr_P_tocare) > 0 else np.nan
+                valid = snr_P_sector > snr_thresh
+                if np.any(valid):
+                    P_valid = P_sector[valid]
+                    snr_valid = snr_P_sector[valid]
+
+                    P_med_sec[i] = np.median(P_valid)
+                    P_16_sec[i] = np.percentile(P_valid, 16)
+                    P_84_sec[i] = np.percentile(P_valid, 84)
+
+                    snr_P_med_sec[i] = np.median(snr_valid)
             
-            P_group.append(P_med_idx) # at the end:shape: (len(groups), len(indices_sec))
-            P_16_group.append(P_16_idx)
-            P_84_group.append(P_84_idx)
-            snr_P_group.append(snr_P_med_idx)
+            P_group.append(P_med_sec) # at the end:shape: (len(groups), len(indices_sec))
+            P_16_group.append(P_16_sec)
+            P_84_group.append(P_84_sec)
+            snr_P_group.append(snr_P_med_sec)
+
+    # -------------------------------------------------------------------------
+    # Polarization and luminosity in broad bands
+    # -------------------------------------------------------------------------
     if how == 'mix_bands':
-        P_opt = np.nanmedian(P_group_all[1:3], axis=0) if not np.all(np.isnan(P_group_all[1:3])) else np.nan * np.ones(len(x))
-        P_UV  = np.nanmedian(P_group_all[3:5], axis=0) if not np.all(np.isnan(P_group_all[3:5])) else np.nan * np.ones(len(x))
-        P_X   = np.nanmedian(P_group_all[8:], axis=0) if not np.all(np.isnan(P_group_all[8:])) else np.nan * np.ones(len(x))
-        Lum_opt = np.nansum(L_group_all[1:3], axis=0) if not np.all(np.isnan(L_group_all[1:3])) else np.nan * np.ones(len(x))
-        # Lum_UV  = np.nansum(L_group_all[3:5], axis=0) if not np.all(np.isnan(L_group_all[3:5])) else np.nan * np.ones(len(x))
-        Lum_X   = np.nansum(L_group_all[8:], axis=0) if not np.all(np.isnan(L_group_all[8:])) else np.nan * np.ones(len(x))
-        Lum_X_op = Lum_opt #Lum_X / Lum_opt 
-        P_label_list = ['Optical', 'UV', 'X-ray']
-        P_mix_list = [P_opt, P_UV, P_X]
-        X_op_med_idx = np.zeros(len(indices_sec))
+        P_bands = {}
+        Lum_bands = {}
+        for band, band_slice in BAND_SLICES.items():
+            P_bands[band] = np.nanmedian(P_group_all[band_slice], axis=0)
+            Lum_bands[band] = np.nansum( L_group_all[band_slice], axis=0)
+
+        Lum_X_op = np.zeros_like( Lum_bands["X-ray"], dtype=float)
+        np.divide(Lum_bands["X-ray"],
+            Lum_bands["Optical"],
+            out=Lum_X_op,
+            where=Lum_bands["Optical"] != 0)
+
+        # Median ratio in each angular sector
+        X_op_med_sec = np.zeros(len(indices_sec))
         for i, indices in enumerate(indices_sec):
-            X_op_sector = Lum_X_op[indices]
-            # print(X_op_sector)
-            X_op_med_idx[i] = np.nanmedian(X_op_sector)
-        for P_band in P_mix_list:
-            P_16_idx = np.zeros(len(indices_sec))
-            P_84_idx = np.zeros(len(indices_sec))
-            P_med_idx = np.zeros(len(indices_sec))
+            X_op_med_sec[i] = np.median(Lum_X_op[indices])
+        X_op_arr.append(X_op_med_sec)
+
+        # Polarization statistics in each angular sector
+        for band, P_band in P_bands.items():
+            P_med_sec = np.full(len(indices_sec), np.nan)
+            P_16_sec = np.full(len(indices_sec), np.nan)
+            P_84_sec = np.full(len(indices_sec), np.nan)
+
             for i, indices in enumerate(indices_sec):
                 P_sector = P_band[indices]
-                P_16_idx[i] = np.nanpercentile(P_sector, 16)
-                P_84_idx[i] = np.nanpercentile(P_sector, 84)
-                P_med_idx[i] = np.nanmedian(P_sector) 
-            P_16_group.append(P_16_idx)
-            P_84_group.append(P_84_idx)
-            P_group.append(P_med_idx) # at the end:shape: (len(groups), len(indices_sec))
+                valid = np.isfinite(P_sector)
+
+                if np.any(valid):
+                    P_med_sec[i] = np.median(P_sector[valid])
+                    P_16_sec[i] = np.percentile(P_sector[valid], 16)
+                    P_84_sec[i] = np.percentile(P_sector[valid], 84)
+
+            P_group.append(P_med_sec)
+            P_16_group.append(P_16_sec)
+            P_84_group.append(P_84_sec)
+
+        P_label_list = list(P_bands.keys())
     else:
         snr_P_evol_arr.append(snr_P_group)
 
     P_evol_arr.append(P_group) # at the end:shape: (len(snaps), len(groups), len(indices_sec))
     P_16_arr.append(P_16_group)
     P_84_arr.append(P_84_group)
-
-    if how == 'mix_bands':
-        X_op_arr.append(X_op_med_idx)
         
-
-P_evol['time']= tfbs
-P_evol_arr = np.transpose(P_evol_arr) # (len(indices_sec), len(groups), len(snaps))
-P_16_arr = np.transpose(P_16_arr)
-P_84_arr = np.transpose(P_84_arr)
-snr_P_evol_arr = np.transpose(snr_P_evol_arr)
+P_evol['time']= tfbs 
 P_gray_evol = np.transpose(P_gray_evol)
 snr_P_gray_evol = np.transpose(snr_P_gray_evol)
 Pangle_evol = np.transpose(Pangle_evol)
+Pangle_16evol = np.transpose(Pangle_16evol)
+Pangle_84evol = np.transpose(Pangle_84evol)
+# From (snapshot, Ngroup, Nsector) to (Nsector, Ngroup, snapshot)
+P_evol_arr = np.transpose(P_evol_arr, (2, 1, 0))
+P_16_arr = np.transpose(P_16_arr, (2, 1, 0))
+P_84_arr = np.transpose(P_84_arr, (2, 1, 0))
+snr_P_evol_arr = np.transpose(snr_P_evol_arr)
 
 figPgray, axgray = plt.subplots(2, 1, figsize=(10, 16))
 figPangle, axangle = plt.subplots(1, 1, figsize=(10, 8))
 if how == '':
-    figP, ax = plt.subplots(2, len(groups), figsize=(8*len(groups), 12))
+    figP, ax = plt.subplots(2, len(groups), figsize=(9*len(groups), 8))
     axes = ([axgray[0], axgray[1], axangle] + [ax[i][j] for i in range(2) for j in range(len(groups))])
     ax[0][0].set_ylabel(r'median $P$ (%)')
     for j in range(len(groups)):
         ax[0][j].set_ylim(0.5, 5)
         # ax[1][j].set_ylim(1, 80)
         # ax[1][j].set_yscale('log')
-        ax[1][j].set_xlabel(r't/t$_{\rm fb}$')
+        ax[1][j].set_xlabel(r't/t$_{\rm fb}$', fontsize=30)
     ax[0][j].legend(fontsize=16)
     ax[1][0].set_ylabel(r'median $S/N$')
 else:
     X_op_arr = np.transpose(X_op_arr)
     groups = P_label_list
     figP, ax = plt.subplots(1, len(groups), figsize=(8*len(groups), 8))
-    figXop, ax_Xop = plt.subplots(1, 1, figsize=(10, 8))
-    axes = ([axgray[0], axgray[1], axangle, ax_Xop] + [ax[j] for j in range(len(groups))])
-    ax[0].set_ylabel(r'median $P$ (%)')
+    figXop, (ax_XopP, ax_XopL) = plt.subplots(1, 2, figsize=(18, 8))
+    axes = ([axgray[0], axgray[1], axangle, ax_XopP, ax_XopL] + [ax[j] for j in range(len(groups))])
+    ax[0].set_ylabel(r'median $P$ (%)', fontsize=30)
     ax[0].set_ylim(0, 8)
     ax[1].set_ylim(0, 8)
     ax[2].set_ylim(0, 18)
-    ax_Xop.set_ylabel(r'median $P$ (%)')
-    ax_Xop.set_xlabel(r'median $L_{\rm opt}$') #$L_{\rm X}/L_{\rm opt}$')
-    ax_Xop.set_xscale('log')
-    # for j in range(len(groups)):
-    #     ax[j].set_ylim(0.5, 5)
+    ax_XopP.set_ylabel(r'median $P$ (%)')
+    ax_XopP.set_xlabel(r'$L_{\rm X}/L_{\rm opt}$')
+    ax_XopP.set_xscale('log')
+    ax_XopL.set_yscale('log')
+    ax_XopL.set_ylabel(r'$L_{\rm X}/L_{\rm opt}$')
+
+
 for m in range(len(labels_sec)): 
     P_evol[labels_sec[m]] = {}
     for g, group in enumerate(groups):
@@ -241,7 +283,6 @@ for m in range(len(labels_sec)):
         P_evol[labels_sec[m]][f'P_84 group {group}'] = P_84_arr[m][g]
         if how == '':
             P_evol[labels_sec[m]][f'snr group {group}'] = snr_P_evol_arr[m][g]
-
 
 figmoll = plt.figure(figsize=(12,10))
 axLmoll = figmoll.add_subplot(projection='mollweide')
@@ -255,8 +296,10 @@ for l, lab in enumerate(labels_sec):
     axgray[0].plot(time_plot, P_gray_evol[l]*100, 'o-', color=color_obs[l], label=lab)
     axgray[1].plot(time_plot, snr_P_gray_evol[l], 'o-', color=color_obs[l])
     axangle.plot(time_plot, Pangle_evol[l]*radians, 'o-', color=color_obs[l], label=lab)
+    axangle.fill_between(time_plot, Pangle_16evol[l]*radians, Pangle_84evol[l]*radians, color=color_obs[l], alpha=0.1)
     if how == 'mix_bands':
-        ax_Xop.plot(X_op_arr[l], P_evol[lab][f'group Optical']*100, 'o-', color=color_obs[l], label=lab)
+        ax_XopP.plot(X_op_arr[l], P_evol[lab][f'group Optical']*100, 'o-', color=color_obs[l], label=lab)
+        ax_XopL.plot(time_plot, X_op_arr[l], 'o-', color=color_obs[l], label=lab)
     for g, group in enumerate(groups): 
         P_line = 100*P_evol[lab][f'group {group}']
         P_16_line = 100*P_evol[lab][f'P_16 group {group}']
@@ -267,25 +310,25 @@ for l, lab in enumerate(labels_sec):
             ax[1][g].plot(time_plot, snr_line, 'o-', color=color_obs[l], label=lab)
             ax[0][g].plot(time_plot, P_line, 'o-', color=color_obs[l], label=lab)
             ax[0][g].fill_between(time_plot, P_16_line, P_84_line, color=color_obs[l], alpha=0.2)
-            ax[0][g].set_title(f'Group {group}', fontsize = 20)
+            ax[0][g].set_title(f'Group {group}', fontsize = 25)
         else:
-            ax[g].set_title(f'{group}', fontsize = 20)
+            ax[g].set_title(f'{group}', fontsize = 25)
             ax[g].plot(time_plot, P_line, 'o-', color=color_obs[l], label=lab, markersize=8)
             ax[g].fill_between(time_plot, P_16_line, P_84_line, color=color_obs[l], alpha=0.1)
             # ax[g].errorbar(time_plot, P_line, yerr=yerr, fmt='o', color=color_obs[l])
 if how == 'mix_bands':
     ax[len(groups)-1].legend(fontsize=18)
 axgray[1].set_ylabel(r'median $S/N$')
-axgray[0].set_ylabel(r'median $P$ (%)')
+axgray[0].set_ylabel(r'median $P$ (%)', fontsize=30)
 axangle.set_ylabel(r'median $\chi$ (rad)')
 axangle.set_ylim(-np.pi/2, np.pi/2)
 for a in axes:
-    a.tick_params(axis='both', which='major', length=8, width=1.5)
-    a.tick_params(axis='both', which='minor', length=6, width=1)
+    a.tick_params(axis='both', which='major', length=8, width=1.5, labelsize=30)
+    a.tick_params(axis='both', which='minor', length=6, width=1, labelsize=30)
     a.grid()
     if how == 'mix_bands':
-        if a != ax_Xop:
-            a.set_xlabel(r't/t$_{\rm fb}$')
+        if a != ax_XopP:
+            a.set_xlabel(r't/t$_{\rm fb}$', fontsize=30)
             a.set_xlim(0.9, 2.3)
     else:
         a.set_xlim(0.9, 2.3)

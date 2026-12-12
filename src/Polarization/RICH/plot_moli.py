@@ -860,26 +860,27 @@ def main(argv: Iterable[str] | None = None) -> int:
 
 if __name__ == "__main__":
     # raise SystemExit(main()) # from Maor
-    m = 4
+    import Utilities.prelude as prel
+    m = 5
     Mbh = 10**m
     beta = 1
     mstar = .5
     Rstar = .47
     n = 1.5
     compton = 'Compton'
-    check = 'MG' 
+    check = 'HiResNewAMR' 
 
-    snap = 429
-    generat = 2500
+    snap = 201
+    generat = 75
     group = 2
     folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
     path_file =  f'{abspath}/TDE/{folder}/Polarization/{snap}/tde_{generat}polarization{snap}.vtk'
 
-
-    # print("field min/max:", np.nanmin(values), np.nanmax(values))
-    # print("unique:", np.unique(values)[:20]) 
-    # print("nonzero:", np.count_nonzero(values), "/", values.size)
-    # print("finite:", np.count_nonzero(np.isfinite(values)), "/", values.size)
+    
+    # check box dimensions
+    # box_file = f'{abspath}/TDE/{folder}/{snap}/box_{snap}.npy'
+    # box = np.load(box_file)
+    # print(f'box = {box*prel.Rsol_cgs/1e14} (1e14 cm)')
 
     # main([path_file,
     #         "--field", f"forward_polarization_degree",
@@ -903,30 +904,40 @@ if __name__ == "__main__":
     #     "--field", f"photosphere_g{group}_radius_thermalization",
     #     # "--length-unit", "solar-radius",
     #     # "--scale", "log",
-    #     "--vmin", "1e12",
-    #     "--vmax", "1e15",
+    #     "--vmin", "1e13",
+    #     "--vmax", "7.5e14",
     #     "--scale", "log",
     #     "--show"
     #     ])
 
-    main([path_file,
-                "--field", f"forward_polarization_degree_group_{group:03d}",
-                # "--length-unit", "solar-radius",
-                # "--scale", "log",
-                "--vmin", "1e-3",
-                "--vmax", "5e-2",
-                "--show",
-                ])
+    # main([path_file,
+    #             "--field", f"forward_polarization_degree_group_{group:03d}",
+    #             # "--length-unit", "solar-radius",
+    #             # "--scale", "log",
+    #             # "--vmin", "1e-3",
+    #             # "--vmax", "5e-2",
+    #             "--show",
+    #             ])
 
-    main([path_file,
-                    "--field", f"forward_polarization_snr_group_{group:03d}",
-                    # "--length-unit", "solar-radius",
-                    # "--scale", "log",
-                    "--vmin", "1e-1",
-                    "--vmax", "5",
-                    "--show",
-                    ])
-    
+    # main([path_file,
+    #                 "--field", f"forward_polarization_degree_relerr_gen",
+    #                 # "--length-unit", "solar-radius",
+    #                 # "--scale", "log",
+    #                 "--vmin", "0",
+    #                 "--vmax", "6",
+    #                 "--show",
+    #                 ])
+
+
+    # main([path_file,
+    #                 "--field", f"forward_polarization_degree_stderr_gen",
+    #                 # "--length-unit", "solar-radius",
+    #                 # "--scale", "log",
+    #                 "--vmin", "0",
+    #                 "--vmax", "0.015",
+    #                 "--show",
+    #                 ])
+
     # main([path_file,
     #         "--field", f"forward_polarization_degree_group_{group:03d}",
     #         # "--length-unit", "solar-radius",
@@ -945,6 +956,7 @@ if __name__ == "__main__":
     #             "--show",
     #             ])
     
-    main([path_file, '--list-fields'])
+    # main([path_file, '--list-fields'])
 
     
+print(100*prel.csol_cgs**2/(1e4)**(2/3))

@@ -20,14 +20,14 @@ from plotting.paperEdd.IHopeIsTheLast import statistics_photo, statistics_col
 ##
 # PARAMETERS
 #%%
-m = 5
+m = 4
 Mbh = 10**m
 beta = 1
 mstar = .5
 Rstar = .47
 n = 1.5
 compton = 'Compton'
-check = 'HiResNewAMR'
+check = 'HiResNewAMR' # 'MG' or 'HiResNewAMR'
 if m == 4:
     Ledd_sol, Medd_sol = orb.Edd(Mbh, 1.44/(prel.Rsol_cgs**2/prel.Msol_cgs), 1, prel.csol_cgs, prel.G)
 else:
@@ -88,7 +88,7 @@ for i, snap in enumerate(snaps):
         v_ph = np.sqrt(Vx_ph**2 + Vy_ph**2 + Vz_ph**2)
         v_esc_rp = np.sqrt(2*prel.G*Mbh/Rt)
         # print(v_ph/v_esc_rp)
-        print(r_ph/v_ph*prel.tsol_cgs/t_fall_cgs)
+        # print(r_ph/v_ph*prel.tsol_cgs/t_fall_cgs)
     vel_ph = np.sqrt(Vx_ph**2 + Vy_ph**2 + Vz_ph**2)
     mass_ph = den_ph * vol_ph
     oe_ph = orb.orbital_energy(r_ph, vel_ph, mass_ph, params, prel.G)
@@ -226,10 +226,14 @@ if m == 4:
         for g in np.arange(len(freq_edges)-1):
             Lum_freq[g] = np.sum(dataMG[g,:])
         Lum_MG.append(Lum_freq)
-    Lum_MG = np.array(Lum_MG)
-    Lum_MG_tot = np.sum(Lum_MG, axis=1)/len(dataMG[0])
+    Lum_MG = np.transpose(np.array(Lum_MG))
+    Lum_MG_tot = np.sum(Lum_MG, axis=0)/len(dataMG[0])
+    Lum_opt_tot = np.sum(Lum_MG[1:3], axis=0)/len(dataMG[0])
+    Lum_X_tot = np.sum(Lum_MG[8:], axis=0)/len(dataMG[0])
+    X_opt_ratio = Lum_X_tot/Lum_opt_tot
     print('max Lum MG', np.max(Lum_MG_tot), 'at snap', snaps_MG[np.argmax(Lum_MG_tot)], f'({tfb_MG[np.argmax(Lum_MG_tot)]} t_fb)')
-
+    print('min Lx/Lopt', np.min(X_opt_ratio), 'at snap', snaps_MG[np.argmin(X_opt_ratio)], f'({tfb_MG[np.argmin(X_opt_ratio)]} t_fb)')
+    
     plt.figure(figsize=(10, 7))
     plt.plot(tfb, Lum, label = 'FLD', c = 'k')
     plt.plot(tfb_MG, Lum_MG_tot, label = 'MG', c = 'r')
@@ -237,6 +241,15 @@ if m == 4:
     plt.ylim(9e37, 5e43)
     plt.ylabel(r'Luminosity (erg/s)')
     plt.xlabel(r'$t / t_{\rm fb}$')
+    plt.legend(fontsize = 18)
+    plt.grid()
+
+    plt.figure(figsize=(10, 7))
+    plt.plot(tfb_MG, X_opt_ratio, label = 'MG', c = 'r')
+    plt.yscale('log')
+    plt.ylabel(r'L$_X$/L$_{\rm opt}$')
+    plt.xlabel(r'$t / t_{\rm fb}$')
+    plt.xlim(1, 2.3)
     plt.grid()
 
 if m == 5:

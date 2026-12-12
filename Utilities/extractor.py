@@ -12,6 +12,10 @@ FLD scheme:
 Multiband scheme: [
     - keys: ['CMx', 'CMy', 'CMz', 'Density', 'Dissipation', 'DpDx', 'DpDy', 'DpDz', 'DrhoDx', 'DrhoDy', 'DrhoDz', 'DsieDx', 'DsieDy', 'DsieDz', 'Eg_0', 'Eg_1', 'Eg_2', 'Eg_3', 'Eg_4', 'Eg_5', 'Eg_6', 'Eg_7', 'Eg_8', 'Eg_9', 'Erad', 'ID', 'InternalEnergy', 'Pressure', 'Temperature', 'Volume', 'Vx', 'Vy', 'Vz', 'X', 'Y', 'Z', 'divV', 'stickers', 'tracers']
     - keys in tracers: ['Entropy', 'Star']
+For 1e5:
+    - keys in tracers: ['YTagged', 'XSpecificOrbitalEnergy']
+    with YTagged = 1 if tagged (if it's incoming stream after ~0.6t_fb)
+    XSpecificOrbitalEnergy gives the value of spec.energy at ~0.6t_fb (so if it's negative and compare later with spec.energy which is positve, it means that this particle got unbound due to the wind)
 """
 import sys
 sys.path.append('/Users/paolamartire/shocks')

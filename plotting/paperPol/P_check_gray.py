@@ -18,7 +18,7 @@ Rstar = .47
 n = 1.5
 compton = 'Compton'
 check = 'MG' # 'MG' or 'HiResNewAMR'
-snap = 250
+snap = 429
 generat = 7500
 choice = 'split_stream'
 
@@ -37,7 +37,7 @@ if check == 'MG':
     observers_xyz = hp.pix2vec(8, range(hp.nside2npix(8)))
     observers_xyz = np.array(observers_xyz)
     x_fld, y_fld, z_fld = observers_xyz[0], observers_xyz[1], observers_xyz[2]
-    group = 8
+    group = 2
     time = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/Time_snap_{snap}.txt')
     time *= prel.tsol_cgs/tfallback_cgs
     photo = np.loadtxt(f'{abspath}/data/{folder}/snap_{snap}/Rphoto_snap_{snap}.txt')

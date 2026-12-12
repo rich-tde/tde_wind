@@ -33,7 +33,7 @@ Rstar = .47
 n = 1.5
 compton = 'Compton'
 check = 'HiResNewAMR' 
-what_paper = 'paper1' # 'paper1' or 'paper2'
+what_paper = 'paper2' # 'paper1' or 'paper2'
 choice = 'split_stream' # only for paper2
 what_to_keep = '_keepDynUnb' # only for paper2, '_keepDynUnb' or ''
 
@@ -139,6 +139,7 @@ if compute:
             for key_sec in sections.keys():
                 label_obs.append(sections[key_sec]['label'])
                 cond_sec.append(sections[key_sec]['cond'])
+            Ekin_sec_tot = np.zeros(len(sections))
             IE_sec_tot = np.zeros(len(sections))
             Rad_sec_tot = np.zeros(len(sections))
             Diss_sec_tot = np.zeros(len(sections))
@@ -152,6 +153,7 @@ if compute:
             bern_sec = np.zeros(len(sections))
             R_sec = np.zeros(len(sections))
             for k, cond in enumerate(cond_sec):
+                Ekin_sec_tot[k] = np.sum(Ekin[cond]) if cond.size > 0 else 0
                 IE_sec_tot[k] = np.sum(ie[cond]) if cond.size > 0 else 0
                 Rad_sec_tot[k] = np.sum(Rad[cond]) if cond.size > 0 else 0
                 Diss_sec_tot[k] = np.sum(Diss[cond]) if cond.size > 0 else 0
@@ -168,6 +170,7 @@ if compute:
                 R_sec[k] = np.sum(Rsph[np.logical_and(cond, cut)]*mass[np.logical_and(cond, cut)])/np.sum(mass[np.logical_and(cond, cut)]) if cond.size > 0 else 0
 
             E_snap = {'tfb': tfb[i], 
+                      'Ekin_sec_tot': Ekin_sec_tot,
                       'IE_sec_tot': IE_sec_tot,
                       'Rad_sec_tot': Rad_sec_tot,
                       'Diss_sec_tot': Diss_sec_tot, 
@@ -229,7 +232,7 @@ if plot:
         axL.plot(tfb[:-1], np.abs(dOEEneg)/dtH, c = '#fbb4b9', ls = ':', linewidth = 2, label = 'Orb. en. bound gas')
         axL.plot(tfb[:-1], np.abs(dIE)/dtH, c = '#f768a1', linewidth = 2, label = 'Thermal energy')
         axL.plot(tfb[:-1], np.abs(dRad)/dtH, c = '#7a0177', linewidth = 2, label = 'Radiation energy')
-        axL.plot(tfbdiss, LDiss, c = 'gray', linewidth = 2, label = r'$\dot{E}_{\rm irr}$', ls = '--')
+        axL.plot(tfbdiss, LDiss, c = 'gray', linewidth = 2, label = r'$\dot{E}_{\rm irr}$', ls = '-.')
         # axL.plot(tfb[:-1], np.abs(dKinpos)/dtH, c = '#fbb4b9', label = 'Kinetic energy unbound gas')
         # axL.plot(tfb[:-1], np.abs(dKinneg)/dtH, c = '#fbb4b9', ls = ':', label = 'Kinetic energy bound gas (abs value)')
         # axL.plot(tfb[:-1], np.abs(dTotalK)/dtH, c = 'brown', label = 'Total Kinetic energy')
@@ -251,7 +254,7 @@ if plot:
             ax.legend(fontsize = 15, loc = 'lower right')
             ax.grid()
             ax.set_xlim(0, np.max(tfb))
-            # ax.axhline(E_mb * prel.en_converter, c = 'k', ls = '--', label = r'$E_{\rm mb}$')
+            # ax.axhline(E_mb * prel.en_converter, c = 'k', ls = '-.', label = r'$E_{\rm mb}$')
         fig.tight_layout()
         fig.savefig(f'{abspath}/Figs/1.paperEddEbudget_{check}.png', dpi = 300)
         figL.tight_layout()
@@ -259,12 +262,14 @@ if plot:
 
 
     if what_paper == 'paper2':
-        what = ''
-        if what == 'ratio':
+        y_quantity = 'ratio'
+        which_part = 'tot' # 'wind' or 'tot'
+        if y_quantity == 'ratio':
             from plotting.paperEdd.IHopeIsTheLast import ratio_FirstOverSecond, ratio_BigOverSmall
         
         # define regions
-        figE, (axB, axRad, axDiss, axtot) = plt.subplots(1, 4, figsize=(35,7))
+        figE, (axIE, axRad, axDiss) = plt.subplots(1, 3, figsize=(30,7))
+        figW, (axB, axEkin) = plt.subplots(1, 2, figsize=(18,7))
         observers_xyz = hp.pix2vec(prel.NSIDE, np.arange(prel.NPIX)) #shape: (3, 192)
         observers_xyz = np.array(observers_xyz)
         indices_sorted, label_obs, colors_obs, _, _, _ = choose_observers(observers_xyz, choice = choice)
@@ -272,120 +277,146 @@ if plot:
         folderH = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}HiResNewAMR'
         dataH = np.load(f'{abspath}/data/{folder}/wind/energies{what_to_keep}_{choice}.npy', allow_pickle=True).item()
         tfbH = np.transpose(np.array([dataH[key]['tfb'] for key in dataH.keys()]))
-        Ekin_secH = np.transpose(np.array([dataH[key]['Ekin_sec'] for key in dataH.keys()]))
-        OE_secH = np.transpose(np.array([dataH[key]['OE_sec'] for key in dataH.keys()]))
-        bern_secH = np.transpose(np.array([dataH[key]['bern_sec'] for key in dataH.keys()]))
-        bern_sec_boundH = np.transpose(np.array([dataH[key]['bern_sec_bound'] for key in dataH.keys()]))
-        IE_secH = np.transpose(np.array([dataH[key]['IE_sec'] for key in dataH.keys()]))
-        Rad_secH = np.transpose(np.array([dataH[key]['Rad_sec'] for key in dataH.keys()]))
-        Diss_secH = np.transpose(np.array([dataH[key]['Diss_sec'] for key in dataH.keys()]))
-        IE_sec_totH = np.transpose(np.array([dataH[key]['IE_sec_tot'] for key in dataH.keys()]))
-        Rad_sec_totH = np.transpose(np.array([dataH[key]['Rad_sec_tot'] for key in dataH.keys()]))
-        Diss_sec_totH = np.transpose(np.array([dataH[key]['Diss_sec_tot'] for key in dataH.keys()]))
+        Ekin_secH = prel.en_converter * np.transpose(np.array([dataH[key]['Ekin_sec'] for key in dataH.keys()]))
+        OE_secH = prel.en_converter * np.transpose(np.array([dataH[key]['OE_sec'] for key in dataH.keys()]))
+        bern_secH = prel.en_converter * np.transpose(np.array([dataH[key]['bern_sec'] for key in dataH.keys()]))
+        bern_sec_boundH = prel.en_converter * np.transpose(np.array([dataH[key]['bern_sec_bound'] for key in dataH.keys()]))
+        if which_part == 'wind':
+            IE_secH = prel.en_converter * np.transpose(np.array([dataH[key]['IE_sec'] for key in dataH.keys()]))
+            Rad_secH = prel.en_converter * np.transpose(np.array([dataH[key]['Rad_sec'] for key in dataH.keys()]))
+            Diss_secH = prel.en_converter/prel.tsol_cgs * np.transpose(np.array([dataH[key]['Diss_sec'] for key in dataH.keys()]))
+            if choice == 'split_stream': # exclude the Eccentric flow
+                print('Excluding the Eccentric flow from the energy budget', flush = True)
+                IE_secH[0] = np.zeros(tfbH.shape)
+                Rad_secH[0] = np.zeros(tfbH.shape)
+                Diss_secH[0] = np.zeros(tfbH.shape)
+                Ekin_secH[0] = np.zeros(tfbH.shape)
+                OE_secH[0] = np.zeros(tfbH.shape)
+                bern_secH[0] = np.zeros(tfbH.shape)
+        if which_part == 'tot':
+            IE_secH = prel.en_converter * np.transpose(np.array([dataH[key]['IE_sec_tot'] for key in dataH.keys()]))
+            Rad_secH = prel.en_converter * np.transpose(np.array([dataH[key]['Rad_sec_tot'] for key in dataH.keys()]))
+            Diss_secH = prel.en_converter/prel.tsol_cgs * np.transpose(np.array([dataH[key]['Diss_sec_tot'] for key in dataH.keys()]))
 
-        # Ekin_sec_cgs = Ekin_sec * prel.en_converter
-        # OE_sec_cgs = OE_sec * prel.en_converter
-        # bern_sec_cgs = bern_sec * prel.en_converter
-        # bern_sec_bound_cgs = bern_sec_bound * prel.en_converter
-        # IE_sec_cgs = IE_sec * prel.en_converter
-        # Rad_sec_cgs = Rad_sec * prel.en_converter
-        # Rad_sec_tot_cgs = Rad_sec_tot * prel.en_converter
-        Diss_sec_cgsH = Diss_secH * prel.en_converter/prel.tsol_cgs 
-        Diss_sec_tot_cgsH = Diss_sec_totH * prel.en_converter/prel.tsol_cgs
-        tfb_cgsH = tfbH * t_fall_cgs
-        en_diss_cgsH = sci.cumulative_trapezoid(Diss_sec_cgsH, tfb_cgsH, axis = 1, initial = 0)
-        en_diss_cgs_totH = sci.cumulative_trapezoid(Diss_sec_tot_cgsH, tfb_cgsH, axis = 1, initial = 0)
-        all_EkinH = np.sum(Ekin_secH, axis = 0)
+        tfbH_cgs = tfbH * t_fall_cgs
+        en_dissH = sci.cumulative_trapezoid(Diss_secH, tfbH_cgs, axis = 1, initial = 0)
+        
+        # total energies
         all_IEH = np.sum(IE_secH, axis = 0)
-        all_Diss_cgsH = np.sum(en_diss_cgsH, axis = 0)
         all_RadH = np.sum(Rad_secH, axis = 0)
-        all_IEH_tot = np.sum(IE_sec_totH, axis = 0)
-        all_Diss_cgsH_tot = np.sum(en_diss_cgs_totH, axis = 0)
-        all_RadH_tot = np.sum(Rad_sec_totH, axis = 0)
+        all_DissH = np.sum(en_dissH, axis = 0)
+        all_EkinH = np.sum(Ekin_secH, axis = 0)
+        all_BernH = np.sum(bern_secH, axis = 0)
 
         folderM = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}NewAMR'
         dataM = np.load(f'{abspath}/data/{folderM}/wind/energies{what_to_keep}_{choice}.npy', allow_pickle=True).item()
         tfbM = np.transpose(np.array([dataM[key]['tfb'] for key in dataM.keys()]))
-        Ekin_secM = np.transpose(np.array([dataM[key]['Ekin_sec'] for key in dataM.keys()]))
-        OE_secM = np.transpose(np.array([dataM[key]['OE_sec'] for key in dataM.keys()]))
-        bern_secM = np.transpose(np.array([dataM[key]['bern_sec'] for key in dataM.keys()]))
-        bern_sec_boundM = np.transpose(np.array([dataM[key]['bern_sec_bound'] for key in dataM.keys()]))
-        IE_secM = np.transpose(np.array([dataM[key]['IE_sec'] for key in dataM.keys()]))
-        Rad_secM = np.transpose(np.array([dataM[key]['Rad_sec'] for key in dataM.keys()]))
-        Diss_secM = np.transpose(np.array([dataM[key]['Diss_sec'] for key in dataM.keys()]))
-        IE_sec_totM = np.transpose(np.array([dataM[key]['IE_sec_tot'] for key in dataM.keys()]))
-        Rad_sec_totM = np.transpose(np.array([dataM[key]['Rad_sec_tot'] for key in dataM.keys()]))
-        Diss_sec_totM = np.transpose(np.array([dataM[key]['Diss_sec_tot'] for key in dataM.keys()]))
+        Ekin_secM = prel.en_converter * np.transpose(np.array([dataM[key]['Ekin_sec'] for key in dataM.keys()]))
+        OE_secM = prel.en_converter * np.transpose(np.array([dataM[key]['OE_sec'] for key in dataM.keys()]))
+        bern_secM = prel.en_converter * np.transpose(np.array([dataM[key]['bern_sec'] for key in dataM.keys()]))
+        bern_sec_boundM = prel.en_converter * np.transpose(np.array([dataM[key]['bern_sec_bound'] for key in dataM.keys()]))
+        if which_part == 'wind':
+            IE_secM = prel.en_converter * np.transpose(np.array([dataM[key]['IE_sec'] for key in dataM.keys()]))
+            Rad_secM = prel.en_converter * np.transpose(np.array([dataM[key]['Rad_sec'] for key in dataM.keys()]))
+            Diss_secM = prel.en_converter/prel.tsol_cgs  * np.transpose(np.array([dataM[key]['Diss_sec'] for key in dataM.keys()]))
+            if choice == 'split_stream': # exclude the Eccentric flow
+                IE_secM[0] = np.zeros(tfbM.shape)
+                Rad_secM[0] = np.zeros(tfbM.shape)
+                Diss_secM[0] = np.zeros(tfbM.shape)
+                Ekin_secM[0] = np.zeros(tfbM.shape)
+                bern_secM[0] = np.zeros(tfbM.shape)
+        if which_part == 'tot':
+            IE_secM = prel.en_converter * np.transpose(np.array([dataM[key]['IE_sec_tot'] for key in dataM.keys()]))
+            Rad_secM = prel.en_converter * np.transpose(np.array([dataM[key]['Rad_sec_tot'] for key in dataM.keys()]))
+            Diss_secM = prel.en_converter/prel.tsol_cgs  * np.transpose(np.array([dataM[key]['Diss_sec_tot'] for key in dataM.keys()]))
 
-        Diss_sec_cgsM = Diss_secM * prel.en_converter/prel.tsol_cgs 
-        Diss_sec_tot_cgsM = Diss_sec_totM * prel.en_converter/prel.tsol_cgs
-        tfb_cgsM = tfbM * t_fall_cgs
-        en_diss_cgsM = sci.cumulative_trapezoid(Diss_sec_cgsM, tfb_cgsM, axis = 1, initial = 0)
-        en_diss_cgs_totM = sci.cumulative_trapezoid(Diss_sec_tot_cgsM, tfb_cgsM, axis = 1, initial = 0)
-        all_EkinM = np.sum(Ekin_secM, axis = 0)
+        tfbM_cgs = tfbM * t_fall_cgs
+        en_dissM = sci.cumulative_trapezoid(Diss_secM, tfbM_cgs, axis = 1, initial = 0)
         all_IEM = np.sum(IE_secM, axis = 0)
-        all_Diss_cgsM = np.sum(en_diss_cgsM, axis = 0)
         all_RadM = np.sum(Rad_secM, axis = 0)
-        all_IEM_tot = np.sum(IE_sec_totM, axis = 0)
-        all_Diss_cgsM_tot = np.sum(en_diss_cgs_totM, axis = 0)
-        all_RadM_tot = np.sum(Rad_sec_totM, axis = 0)
+        all_DissM = np.sum(en_dissM, axis = 0)
+        all_EkinM = np.sum(Ekin_secM, axis = 0)
+        all_BernM = np.sum(bern_secM, axis = 0)
 
-        if what == 'ratio':
+        if y_quantity == 'ratio': 
+            axIE.set_ylabel(r'E$_{\rm M}$/E$_{\rm H}$', fontsize = 20)
             axB.set_ylabel(r'E$_{\rm M}$/E$_{\rm H}$', fontsize = 20)
-            time_ratio, ratioD_tot, _ = ratio_FirstOverSecond(tfbM, all_Diss_cgsM_tot, tfbH, all_Diss_cgsH_tot)
-            axtot.plot(time_ratio, ratioD_tot, c = 'gray', ls = '--', label = r'$E_{\rm diss, tot}$')
-            time_ratio, ratioR_tot, _ = ratio_FirstOverSecond(tfbM, all_RadM_tot, tfbH, all_RadH_tot)
-            axtot.plot(time_ratio, ratioR_tot, c = 'gray', label = r'$E_{\rm rad, tot}$')
-            time_ratio, ratioD, _ = ratio_FirstOverSecond(tfbM, all_Diss_cgsM, tfbH, all_Diss_cgsH)
-            axtot.plot(time_ratio, ratioD, c = 'k', ls = '--', label = r'$E_{\rm diss, w}$')
+            time_ratio, ratioD, _ = ratio_FirstOverSecond(tfbM, all_IEM, tfbH, all_IEH)
+            axIE.plot(time_ratio, ratioD, c = 'k')
             time_ratio, ratioR, _ = ratio_FirstOverSecond(tfbM, all_RadM, tfbH, all_RadH)
-            axtot.plot(time_ratio, ratioR, c = 'k', label = r'$E_{\rm rad, w}$')
+            axRad.plot(time_ratio, ratioR, c = 'k')
+            time_ratio, ratioD, _ = ratio_FirstOverSecond(tfbM, all_DissM, tfbH, all_DissH)
+            axDiss.plot(time_ratio, ratioD, c = 'k')
             time_ratio, ratioEkin, _ = ratio_FirstOverSecond(tfbM, all_EkinM, tfbH, all_EkinH)
-            axtot.plot(time_ratio, ratioEkin, c = 'k', ls = ':', label = r'$E_{\rm kin, w}$')
-
-            # axtot.plot(tfbM, np.sum(Diss_sec_tot_cgsM, axis = 0))
-            # axtot.plot(tfbH, np.sum(Diss_sec_tot_cgsH, axis = 0))
-            # axtot.set_ylim(1e38, 2e43)
-            # axtot.plot(tfbM, all_Diss_cgsM_tot)
-            # axtot.plot(tfbH, all_Diss_cgsH_tot)
-            # axtot.set_ylim(7e-1, 10)
-            axtot.legend(fontsize = 16)
-
+            axEkin.plot(time_ratio, ratioEkin, c = 'k')
+            time_ratio, ratioB, _ = ratio_FirstOverSecond(tfbM, all_BernM, tfbH, all_BernH)
+            axB.plot(time_ratio, ratioB, c = 'k')
+        else:
+            axIE.set_ylabel(r'Energy (erg)', fontsize = 20)
+            axB.set_ylabel(r'Energy (erg)', fontsize = 20)
+            axIE.plot(tfbH, all_IEH, c = 'k', label = r'High Res')
+            axRad.plot(tfbH, all_RadH, c = 'k')
+            axDiss.plot(tfbH, all_DissH, c = 'k')
+            axEkin.plot(tfbH, all_EkinH, c = 'k')
+            axB.plot(tfbH, all_BernH, c = 'k', label = r'High Res')
+            # Middle res
+            axIE.plot(tfbM, all_IEM, ls = '-.', c = 'k', label = r'Middle Res')
+            axRad.plot(tfbM, all_RadM, ls = '-.', c = 'k')
+            axDiss.plot(tfbM, all_DissM, ls = '-.', c = 'k')
+            axEkin.plot(tfbM, all_EkinM, ls = '-.', c = 'k')
+            axB.plot(tfbM, all_BernM, ls = '-.', c = 'k')        
         for i, lab in enumerate(label_obs): 
-            if lab in ['Eccentric flow side','South pole']:
+            if lab in ['Eccentric flow side', 'South pole']:
                 continue
-            if what == 'ratio':
-                # time_ratio, ratioB, _ = ratio_FirstOverSecond(tfbM, bern_secM[i], tfbH, bern_secH[i])
-                # axB.plot(time_ratio, ratioB, c = colors_obs[i], label = label_obs[i])
-                time_ratio, ratioEk, _ = ratio_FirstOverSecond(tfbM, Ekin_secM[i], tfbH, Ekin_secH[i])
-                axB.plot(time_ratio, ratioEk, c = colors_obs[i], label = label_obs[i])
+            if y_quantity == 'ratio':
+                time_ratio, ratioIE, _ = ratio_FirstOverSecond(tfbM, IE_secM[i], tfbH, IE_secH[i])
+                axIE.plot(time_ratio, ratioIE, c = colors_obs[i], label = label_obs[i])
                 time_ratio, ratioRad, _ = ratio_FirstOverSecond(tfbM, Rad_secM[i], tfbH, Rad_secH[i])
                 axRad.plot(time_ratio, ratioRad, c = colors_obs[i], label = label_obs[i])
-                time_ratio, ratioDiss, _ = ratio_FirstOverSecond(tfbM, en_diss_cgsM[i], tfbH, en_diss_cgsH[i])
+                time_ratio, ratioDiss, _ = ratio_FirstOverSecond(tfbM, en_dissM[i], tfbH, en_dissH[i])
                 axDiss.plot(time_ratio, ratioDiss, c = colors_obs[i], label = label_obs[i])
+                time_ratio, ratioEk, _ = ratio_FirstOverSecond(tfbM, Ekin_secM[i], tfbH, Ekin_secH[i])
+                axEkin.plot(time_ratio, ratioEk, c = colors_obs[i], label = label_obs[i])
+                time_ratio, ratioB, _ = ratio_FirstOverSecond(tfbM, bern_secM[i], tfbH, bern_secH[i])
+                axB.plot(time_ratio, ratioB, c = colors_obs[i], label = label_obs[i])
             else:
-                axB.plot(tfbH, all_IEH_tot, c = 'blue', label = 'IE')
-                axRad.plot(tfbH, all_RadH_tot, c = 'orchid', label = 'Rad')
-                axDiss.plot(tfbH, all_Diss_cgsH_tot, c = 'orange', label = 'Diss')
-                axB.plot(tfbM, all_IEM_tot, c = 'blue', ls = '--')
-                axRad.plot(tfbM, all_RadM_tot, c = 'orchid', ls = '--')
-                axDiss.plot(tfbM, all_Diss_cgsM_tot, c = 'orange', ls = '--')
-                
+                axIE.plot(tfbH, IE_secH[i], c = colors_obs[i], label = label_obs[i])
+                axRad.plot(tfbH, Rad_secH[i], c = colors_obs[i])
+                axDiss.plot(tfbH, en_dissH[i], c = colors_obs[i])
+                axEkin.plot(tfbH, Ekin_secH[i], c = colors_obs[i])
+                axB.plot(tfbH, bern_secH[i], c = colors_obs[i])
+                axIE.plot(tfbM, IE_secM[i], c = colors_obs[i], ls = '-.')
+                axRad.plot(tfbM, Rad_secM[i], c = colors_obs[i], ls = '-.')
+                axDiss.plot(tfbM, en_dissM[i], c = colors_obs[i], ls = '-.')
+                axEkin.plot(tfbM, Ekin_secM[i], c = colors_obs[i], ls = '-.')
+                axB.plot(tfbM, bern_secM[i], c = colors_obs[i], ls = '-.')
 
-        for ax in (axB, axRad, axDiss, axtot):
+        for ax in (axIE, axRad, axDiss, axEkin, axB):
             ax.tick_params(axis='both', which='major', width=1.2, length=7)
             ax.tick_params(axis='both', which='minor', width=0.9, length=5) 
             ax.grid()
             ax.set_xlabel(r'$t/t_{\rm fb}$')
-            ax.set_yscale('log')
-            ax.legend(fontsize = 16)
-            # ax.set_ylim(7e-1, 2e1)
-        axB.legend(fontsize = 16)
-        # axB.set_title(r'Bernouilli parameter', fontsize = 20)
-        axB.set_title(r'Kinetic energy', fontsize = 20)
-        axRad.set_title(r'Radiation energy', fontsize = 20)
-        axDiss.set_title(r'Dissipation energy', fontsize = 20)
-
+            if y_quantity == 'ratio':
+                ax.set_ylim(.5, 5)
+            else:
+                ax.set_ylim(1e40, 1e48)
+                ax.set_yscale('log')
+                if ax in [axEkin, axB]:
+                    ax.set_ylim(1e40, 1e49)
+                if np.logical_and(ax == axIE, which_part == 'wind'):
+                    ax.set_ylim(1e40, 1e46)
+        axIE.legend(fontsize = 16)
+        # axIE.set_title(r'Bernouilli parameter', fontsize = 20)
+        if which_part == 'wind':
+            axIE.set_title(r'Wind thermal energy', fontsize = 20)
+            axRad.set_title(r'Wind radiation energy', fontsize = 20)
+            axDiss.set_title(r'Wind dissipation energy', fontsize = 20)
+        if which_part == 'tot':
+            axIE.set_title(r'Thermal energy', fontsize = 20)
+            axRad.set_title(r'Radiation energy', fontsize = 20)
+            axDiss.set_title(r'Dissipation energy', fontsize = 20)
+        axEkin.set_title(r'Wind kinetic energy', fontsize = 20)
+        axB.set_title(r'Wind Bernouilli parameter', fontsize = 20)
     # %%
     # print('Last value of Ekin')
     # print('middle stream: ', Ekin_sec_cgs[-1, 1], flush = True)

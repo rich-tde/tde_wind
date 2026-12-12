@@ -1,4 +1,4 @@
-""" Convergence plots for Paper1: fld, Rph, energies. """
+""" Convergence plots for 1.paperEdd: fld, Rph, energies. """
 import sys
 sys.path.append('/Users/paolamartire/shocks/')
 
@@ -61,21 +61,33 @@ def ratio_BigOverSmall(tfb1, Lum1, tfb2, Lum2):
 
 def ratio_FirstOverSecond(tfb1, Lum1, tfb2, Lum2):
     """Calculate the ratio of luminosities between two datasets."""
-    if np.max(tfb2) < np.max(tfb1):
-        ValueError("The second dataset must have a longer time range than the first dataset.")
+    switch_to2 = False
+    shorter_tfb = tfb1
+    shorter_Lum = Lum1
+    longer_tfb = tfb2
+    longer_Lum = Lum2
+    if len(tfb2) < len(tfb1):
+        switch_to2 = True
+        shorter_tfb = tfb2
+        shorter_Lum = Lum2
+        longer_tfb = tfb1
+        longer_Lum = Lum1
     ratio = []
     time_ratio = []
     step_tfb = max(np.mean(np.diff(tfb1)), 
                    np.mean(np.diff(tfb2)))
-    for i, time in enumerate(tfb1):
-        if time < np.min(tfb2):
+    for i, time in enumerate(shorter_tfb):
+        if time < np.min(longer_tfb):
             continue
         # Find the closest time in the longer dataset
-        idx = np.argmin(np.abs(tfb2 - time))
-        if np.abs(tfb2[idx] - time) > step_tfb:
+        idx = np.argmin(np.abs(longer_tfb - time))
+        if np.abs(longer_tfb[idx] - time) > step_tfb:
             continue
         # Calculate the ratio of luminosities
-        ratio.append(Lum1[i]/Lum2[idx])
+        if not switch_to2:
+            ratio.append(Lum1[i]/Lum2[idx])
+        else:
+            ratio.append(Lum1[idx]/Lum2[i])
         time_ratio.append(time)
     time_ratio = np.array(time_ratio)
     ratio = np.array(ratio)
@@ -93,9 +105,12 @@ def statistics_photo(snaps, params_folder):
     percentile16 = np.zeros(len(snaps))
     percentile84 = np.zeros(len(snaps))
     for i, snapi in enumerate(snaps):
-        # photo = np.loadtxt(f'{abspath}/data/{commonfold}{check}/photo/{check}_photo{snapi}.txt')
-        photo = np.load(f'{abspath}/data/{folder}/photo/{check}_photo{snapi}.npz')
-        xph_i, yph_i, zph_i = photo['x'], photo['y'], photo['z']
+        if check == 'HiResNewAMR':
+            photo = np.load(f'{abspath}/data/{folder}/photo/{check}_photo{snapi}.npz')
+            xph_i, yph_i, zph_i = photo['x'], photo['y'], photo['z']
+        else:
+            photo = np.loadtxt(f'{abspath}/data/{commonfold}{check}/photo/{check}_photo{snapi}.txt')
+            xph_i, yph_i, zph_i = photo[0], photo[1], photo[2]
         rph_i = np.sqrt(xph_i**2 + yph_i**2 + zph_i**2)
         mean_ph[i] = np.mean(rph_i)
         median_ph[i] = np.median(rph_i)
@@ -159,7 +174,7 @@ if __name__ == '__main__':
     tfbdissL, LDissL = dataDissL[:,1], dataDissL[:,3] *  prel.en_converter/prel.tsol_cgs
     dataDiss = np.loadtxt(f'{abspath}/data/{commonfold}NewAMR/Rdiss_NewAMR.csv', delimiter=',', dtype=float, skiprows=1)
     tfbdiss, LDiss = dataDiss[:,1], dataDiss[:,3] * prel.en_converter/prel.tsol_cgs
-    dataDissH = np.loadtxt(f'{abspath}/data/{commonfold}HiResNewAMR/paper1/Rdiss_HiResNewAMR.csv', delimiter=',', dtype=float, skiprows=1)
+    dataDissH = np.loadtxt(f'{abspath}/data/{commonfold}HiResNewAMR/1.paperEdd/Rdiss_HiResNewAMR.csv', delimiter=',', dtype=float, skiprows=1)
     tfbdissH, LDissH = dataDissH[:,1], dataDissH[:,3] *  prel.en_converter/prel.tsol_cgs
 
     ######## Plot ########
@@ -210,13 +225,13 @@ if __name__ == '__main__':
     axL.set_ylim(7e37, 7e43)
 
     tfb_ratioDiss, ratioDiss, _  = ratio_BigOverSmall(tfbdiss, LDiss, tfbdissL, LDissL)
-    # axL_err.plot(tfb_ratioDiss, ratioDiss, linewidth = 2, color = '#d95f02', ls = '--')
+    axL_err.plot(tfb_ratioDiss, ratioDiss, linewidth = 2, color = '#d95f02', ls = '--')
     tfb_ratioL, ratioL, rel_errL  = ratio_BigOverSmall(tfb, Lum, tfbL, LumL)
     axL_err.plot(tfb_ratioL, ratioL, linewidth = 2, color = '#b2df8a')
     axL_err.plot(tfb_ratioL, ratioL, linewidth = 2, color = '#d95f02', linestyle = (0, (5, 10)), label = 'Low,Middle')
     # axL_errperc.plot(tfb_ratioL, rel_errL, linewidth = 2, color = '#d95f02', linestyle = (0, (5, 10)), label = 'Low,Middle')
     tfb_ratioDissH, ratioDissH, _  = ratio_BigOverSmall(tfbdissH, LDissH, tfbdiss, LDiss)
-    # axL_err.plot(tfb_ratioDissH, ratioDissH, linewidth = 2, color = '#7570b3', ls = '--')
+    axL_err.plot(tfb_ratioDissH, ratioDissH, linewidth = 2, color = '#7570b3', ls = '--')
     tfb_ratioH, ratioH, rel_errH  = ratio_BigOverSmall(tfb, Lum, tfbH, LumH)
     axL_err.plot(tfb_ratioH, ratioH, linewidth = 2, color = '#b2df8a')
     axL_err.plot(tfb_ratioH, ratioH, linewidth = 2, color = '#7570b3', linestyle = (0, (5, 10)), label = 'Middle,High')
@@ -265,7 +280,7 @@ if __name__ == '__main__':
     data = np.loadtxt(f'{abspath}/data/{commonfold}NewAMR/convE_NewAMR.csv', delimiter=',', dtype=float, skiprows=1)
     tfb_oe, col_ie, col_orb_en_pos, col_orb_en_neg, col_rad = data[:, 1], data[:, 2], data[:, 3], data[:, 4], data[:, 5]
     col_orb_en = col_orb_en_pos + col_orb_en_neg
-    dataH = np.loadtxt(f'{abspath}/data/{commonfold}HiResNewAMR/paper1/convE_HiResNewAMR.csv', delimiter=',', dtype=float, skiprows=1)
+    dataH = np.loadtxt(f'{abspath}/data/{commonfold}HiResNewAMR/1.paperEdd/convE_HiResNewAMR.csv', delimiter=',', dtype=float, skiprows=1)
     tfb_oeH, col_ieH, col_orb_en_posH, col_orb_en_negH, col_radH = dataH[:, 1], dataH[:, 2], dataH[:, 3], dataH[:, 4], dataH[:, 5]
     col_orb_enH = col_orb_en_posH + col_orb_en_negH
 
