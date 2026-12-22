@@ -12,9 +12,9 @@ else:
     import matplotlib.pyplot as plt
     abspath = '/Users/paolamartire/shocks'
     save = False
-    mpl.rcParams['savefig.transparent'] = False 
-    mpl.rcParams['figure.facecolor'] = 'white'    # Figure when displayed
-    mpl.rcParams['axes.facecolor'] = 'white'  
+    # mpl.rcParams['savefig.transparent'] = False 
+    # mpl.rcParams['figure.facecolor'] = 'white'    # Figure when displayed
+    # mpl.rcParams['axes.facecolor'] = 'white'  
 
 import gc
 import warnings

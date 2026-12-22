@@ -24,7 +24,7 @@ compton = 'Compton'
 check = 'MG' 
 folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}'
 NSIDE = 8 
-snap = 320
+snap = 250
 
 params = [Mbh, Rstar, mstar, beta]
 things = orb.get_things_about(params)
@@ -56,7 +56,7 @@ Eg = np.loadtxt(f'{abspath}/data/{folder}{check}/snap_{snap}/Eg_snap_{snap}.txt'
 time = np.loadtxt(f'{abspath}/data/{folder}{check}/snap_{snap}/Time_snap_{snap}.txt')
 time = time * prel.tsol_cgs / tfallback_cgs
 Lumg = 4 * np.pi * Rphoto**2 * Eg * prel.c_cgs
-opt_uv = np.sum(Lumg[:, 0:5], axis=1)
+opt_uv = np.sum(Lumg[:, 1:3], axis=1)
 opt_X = np.sum(Lumg[:, 8:], axis=1)
 ratio = opt_X / opt_uv
 
@@ -65,19 +65,21 @@ ratio_grid = hp.get_interp_val(
     theta,
     phi)
 
+## with snap 208 you have the left panel of Fig.12 in Giron+25
 fig = plt.figure(figsize=(18, 6))
 ax = fig.add_subplot(1, 1, 1, projection='mollweide')# if moll_spl == '' else None)
 ax.set_title(f't = {time:.2f} tfb', fontsize=20)
 ax.grid()
-img = ax.pcolormesh(lon_mesh, lat_mesh, np.log10(ratio_grid), cmap='rainbow',  vmin = -4, vmax = -2)
+img = ax.pcolormesh(lon_mesh, lat_mesh, np.log10(ratio_grid), cmap='rainbow',  vmin = -0.6, vmax = 3.1)
 cbar = plt.colorbar(img)#, orientation='horizontal')
 cbar.set_label(r'$\log_{10} (L_{\rm opt+UV}/L_{\rm X})$', fontsize=20)
 fig.tight_layout()
-plt.savefig(f'{abspath}/Figs/2.paperWind/ratioXopt_{snap}.png', dpi=300)
+# plt.savefig(f'{abspath}/Figs/2.paperWind/ratioXopt_{snap}.png', dpi=300)
+
 
 # MC
 groups = np.arange(10)
-path_file =  f'{abspath}/TDE/{folder}MG/Polarization/{snap}/tde_7500polarization{snap}.vtk'
+path_file =  f'{abspath}/TDE/{folder}MG/Polarization/{snap}/tde_10000polarization{snap}.vtk'
 data = extract_poli(path_file,
                 fields=[f"forward_polarization_degree"])   
 x = data["x"]
@@ -92,7 +94,7 @@ for group in groups:
     data = extract_poli(
         path_file,
         fields=[f'forward_group_{group}_luminosity'])   
-    if group < 5:
+    if group in [1,2]:
         opt_uv += data[f'forward_group_{group}_luminosity']
     if group == 8 or group == 9:
         xray += data[f'forward_group_{group}_luminosity']
@@ -115,8 +117,8 @@ fig = plt.figure(figsize=(18, 6))
 ax = fig.add_subplot(1, 1, 1, projection='mollweide')# if moll_spl == '' else None)
 ax.set_title(f't = {time:.2f} tfb', fontsize=20)
 ax.grid()
-img = ax.pcolormesh(lon_mc, lat_mc, np.log10(ratio_mc), cmap='rainbow',  vmin = -4, vmax = -2)
+img = ax.pcolormesh(lon_mc, lat_mc, np.log10(ratio_mc), cmap='rainbow',  vmin = -0.6, vmax = -3.1)
 cbar = plt.colorbar(img)#, orientation='horizontal')
 cbar.set_label(r'$\log_{10} (L_{\rm opt+UV}/L_{\rm X})$', fontsize=20)
 fig.tight_layout()
-plt.savefig(f'{abspath}/Figs/2.paperWind/ratioXopt_MC{snap}.png', dpi=300)
+# plt.savefig(f'{abspath}/Figs/2.paperWind/referee/ratioXopt_MC{snap}.png', dpi=300)

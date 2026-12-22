@@ -277,7 +277,7 @@ def opacity_linear(x, y, K, slope_length = 7, highT_slope = 0,
 
 if __name__ == '__main__':
     abspath = '/Users/paolamartire/shocks/'
-    opac_path = f'{abspath}/src/Opacity'
+    opac_path = f'{abspath}/src/Opacity/fromRICH'
     import sys
     sys.path.append(abspath)
     import matplotlib.pyplot as plt
@@ -295,8 +295,8 @@ if __name__ == '__main__':
     check = 'HiResNewAMR'
     snap = 151
     folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
-    photo = np.loadtxt(f'{abspath}/data/{folder}/photo/{check}_photo{snap}.txt')
-    dph, Tph = photo[4], photo[5]
+    photo = np.load(f'{abspath}/data/{folder}/photo/{check}_photo{snap}.npz', allow_pickle=True)
+    dph, Tph = photo['den'], photo['temp']
     colorpshere = np.load(f'{abspath}/data/{folder}/spectra/{check}_Rcol{snap}.npz')
     den_col, T_col = colorpshere['den'], colorpshere['temp']
 

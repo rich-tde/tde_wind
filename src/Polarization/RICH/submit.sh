@@ -101,16 +101,21 @@ exec srun "$executable" \
     --input.eos-directory "$root/data/EOS/" \
     --flux-source.face-flux hydro \
     --flux-source.spectrum-temperature radiation \
-    --transport.split-observer-fraction 0.1 \
     --transport.split-escape-reference 0.1 \
     --transport.split-per-group true \
     --transport.split-group-scale 0.5 \
     --transport.split-group-floor 0.001 \
-    --transport.split-copy-budget 1000000 \
     --transport.split-importance-floor 0 \
     --transport.generations "$GENERATIONS" \
-    --load-balance.final-period 5 \
-    --load-balance.clamp-factor 200 \
+    --transport.generation-batch-packets 12000000 \
+    --adaptive.source.ramp-start-photons 16 \
+    --adaptive.source.ramp-factor 4 \
+    --load-balance.final-period 25 \
+    --load-balance.clamp-factor 50000 \
+    --transport.split-observer-fraction 0.05 \
+    --transport.split-max-copies 3000 \
+    --transport.split-copy-budget 3000000 \
+    --adaptive.source.learned-max-photons 10000 \
     --volume-emission.learned-photons-per-cell-budget "$MG_LEARNED_BUDGET" \
     --volume-emission.learned-photons-per-cell-budget-grey "$GREY_LEARNED_BUDGET" \
     --volume-emission.learned-max-photons "$LEARNED_MAX_PER_CELL" \

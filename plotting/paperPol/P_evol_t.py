@@ -5,6 +5,8 @@ import sys
 sys.path.append(abspath)
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.interpolate import griddata
+from matplotlib.patches import ConnectionPatch
 import Utilities.prelude as prel
 from Utilities.basic_units import radians
 from src import orbits as orb
@@ -23,6 +25,8 @@ check = 'MG'
 generat = 7500
 snr_thresh = 5
 snaps = [250, 279, 320, 360, 393, 429]
+snaps_moll = [250, 320, 429]
+moll_data = {}
 choice = 'split_stream'
 how = 'mix_bands' #'' or 'mix_bands'
 if how == "mix_bands":
@@ -59,6 +63,55 @@ snr_P_evol_arr = []
 Pangle_evol = []
 Pangle_16evol = []
 Pangle_84evol = []
+
+def plot_moll(ax, snap, band="Optical", vmin=0.1, vmax=8):
+
+    data = moll_data[snap]
+
+    lon = data["longitude"]
+    lat = data["latitude"]
+    P = data["P"][band] * 100
+    snr = data["snr"][band]
+
+    lon_grid = np.linspace(lon.min(), lon.max(), 360)
+    lat_grid = np.linspace(lat.min(), lat.max(), 180)
+
+    lon_mesh, lat_mesh = np.meshgrid(lon_grid, lat_grid)
+
+    P_grid = griddata(
+        (lon, lat), P,
+        (lon_mesh, lat_mesh),
+        method="linear"
+    )
+
+    snr_grid = griddata(
+        (lon, lat), snr,
+        (lon_mesh, lat_mesh),
+        method="linear"
+    )
+
+    img = ax.pcolormesh(
+        lon_mesh, lat_mesh, P_grid,
+        cmap="plasma",
+        vmin=vmin, vmax=vmax,
+        shading="auto",
+        rasterized=True
+    )
+
+    ax.contour(
+        lon_mesh, lat_mesh,
+        np.ma.masked_invalid(snr_grid),
+        levels=[snr_thresh],
+        colors="white",
+        linewidths=2
+    )
+
+    ax.grid(alpha=0.3)
+    ax.set_xticklabels([])
+    ax.set_yticklabels([])
+
+    return img
+
 for s, snap in enumerate(snaps):  
     tfbs[s] = get_snapshot_time(Mbh, Rstar, mstar, beta, n, compton, check, snap)
 
@@ -129,6 +182,8 @@ for s, snap in enumerate(snaps):
     P_16_group = []
     P_84_group = []
     P_group_all = []
+    P_group_raw = []
+    snr_group_all = []
     # P_16_group_all = []
     # P_84_group_all = []
     # X_op_group = []
@@ -156,6 +211,8 @@ for s, snap in enumerate(snaps):
 
         if how == "mix_bands":
             P_filtered = P.copy()
+            P_group_raw.append(P.copy())
+            snr_group_all.append(snr_P.copy())
             P_filtered[snr_P < snr_thresh] = np.nan
             P_group_all.append(P_filtered)
             L_group_all.append(Lum)
@@ -193,6 +250,22 @@ for s, snap in enumerate(snaps):
         for band, band_slice in BAND_SLICES.items():
             P_bands[band] = np.nanmedian(P_group_all[band_slice], axis=0)
             Lum_bands[band] = np.nansum( L_group_all[band_slice], axis=0)
+
+        if snap in snaps_moll:
+            moll_data[snap] = {
+                "longitude": longitude_moll.copy(),
+                "latitude": latitude_moll.copy(),
+
+                "P": {
+                    band: np.nanmedian(P_group_raw[sl], axis=0)
+                    for band, sl in BAND_SLICES.items()
+                },
+
+                "snr": {
+                    band: np.nanmax(snr_group_all[sl], axis=0)
+                    for band, sl in BAND_SLICES.items()
+                }
+            }
 
         Lum_X_op = np.zeros_like( Lum_bands["X-ray"], dtype=float)
         np.divide(Lum_bands["X-ray"],
@@ -274,7 +347,6 @@ else:
     ax_XopL.set_yscale('log')
     ax_XopL.set_ylabel(r'$L_{\rm X}/L_{\rm opt}$')
 
-
 for m in range(len(labels_sec)): 
     P_evol[labels_sec[m]] = {}
     for g, group in enumerate(groups):
@@ -335,10 +407,169 @@ for a in axes:
 axgray[0].legend(fontsize=16)
 axgray[1].set_ylim(1, 50) 
 axgray[1].set_yscale('log')
-# figP.suptitle(f'Polarization evolution for {generat} GEN', fontsize = 20)
-figP.tight_layout()
-figP.savefig(f'{abspath}/Figs/3.paperPol/P_evol_{how}.pdf', dpi=300)
 figPangle.tight_layout()
 figPangle.savefig(f'{abspath}/Figs/3.paperPol/Pangle_evol.pdf', dpi=300)
 figPgray.tight_layout()
+figP.tight_layout()
 
+#%% with moll
+band = "Optical"
+vmin, vmax = 0.1, 7
+
+fig = plt.figure(figsize=(16, 15))
+
+gs = fig.add_gridspec(
+    3, 6,
+    height_ratios=[1, 1.8, 1.5],
+    hspace=0.25,
+    wspace=0.35
+)
+
+axEvol = fig.add_subplot(gs[1, :])
+axUV = fig.add_subplot(gs[2, :3], sharex=axEvol)
+axXray = fig.add_subplot(gs[2, 3:], sharex=axEvol)
+
+# ------------------------------------------------------------------
+# Polarization evolution
+# ------------------------------------------------------------------
+
+axes_evol = {
+    "Optical": axEvol,
+    "UV": axUV,
+    "X-ray": axXray
+}
+
+for band_evol, ax_band in axes_evol.items():
+
+    for l, lab in enumerate(labels_sec):
+
+        if lab == "South pole":
+            continue
+
+        P_line = 100 * P_evol[lab][f"group {band_evol}"]
+        P_16 = 100 * P_evol[lab][f"P_16 group {band_evol}"]
+        P_84 = 100 * P_evol[lab][f"P_84 group {band_evol}"]
+
+        ax_band.plot(
+            time_plot, P_line, "o-",
+            color=color_obs[l],
+            label=lab,
+            markersize=8,
+            linewidth=2
+        )
+
+        ax_band.fill_between(
+            time_plot, P_16, P_84,
+            color=color_obs[l],
+            alpha=0.1
+        )
+
+    ax_band.set_title(band_evol, fontsize=25)
+    ax_band.set_xlim(0.9, 2.3)
+    ax_band.tick_params(labelsize=22)
+    ax_band.grid(alpha=0.3)
+
+axEvol.set_ylim(0, vmax)
+axUV.set_ylim(0, vmax)
+axXray.set_ylim(0, 18)
+
+axEvol.set_ylabel(r"median $P$ (%)", fontsize=25)
+axUV.set_ylabel(r"median $P$ (%)", fontsize=25)
+
+for a in [axEvol, axUV, axXray]:
+    a.set_xlabel(r"$t/t_{\rm fb}$", fontsize=25)
+
+axEvol.legend(fontsize=16, loc="upper left")
+
+# ------------------------------------------------------------------
+# Mollweide projections
+# ------------------------------------------------------------------
+
+axes_moll = []
+
+# Choose the angular sector from which the arrows originate
+sector_arrow = "Eccentric flow side"
+
+for i, snap in enumerate(snaps_moll):
+
+    idx = snaps.index(snap)
+    t_snap = time_plot[idx]
+
+    axMoll = fig.add_subplot(
+    gs[0, 2*i:2*i+2],
+    projection="mollweide"
+    )
+
+    axes_moll.append(axMoll)
+
+    img = plot_moll(
+        axMoll, snap, band,
+        vmin=vmin, vmax=vmax
+    )
+
+    axMoll.set_title(
+        fr"$t={t_snap:.2f}\,t_{{\rm fb}}$",
+        fontsize=20,
+        pad=10
+    )
+
+    axEvol.axvline(
+    t_snap,
+    color="grey",
+    linestyle="--",
+    linewidth=1.2,
+    alpha=0.6
+    )
+
+    arrow = ConnectionPatch(
+        xyA=(t_snap, 1),
+        coordsA=axEvol.get_xaxis_transform(),
+        axesA=axEvol,
+
+        xyB=(0.5, 0),
+        coordsB="axes fraction",
+        axesB=axMoll,
+
+        arrowstyle="->",
+        connectionstyle="arc3,rad=0",
+        mutation_scale=20,
+        linewidth=1.5,
+        linestyle="-",
+        color="k",
+        shrinkA=0,
+        shrinkB=5,
+        clip_on=False,
+        zorder=20
+    )
+
+    fig.add_artist(arrow)
+
+fig.subplots_adjust(
+left=0.08,
+right=0.97,
+top=0.88,
+bottom=0.07,
+hspace=0.30
+)
+
+cax = fig.add_axes([0.30, 0.94, 0.40, 0.012])
+
+cbar = fig.colorbar(
+    img,
+    cax=cax,
+    orientation="horizontal"
+)
+
+cbar.set_label(r"$P_{\rm opt}$ (%)", fontsize=22)
+cbar.ax.tick_params(labelsize=18)
+cbar.ax.xaxis.set_label_position("top")
+cbar.ax.xaxis.set_ticks_position("top")
+
+# fig.savefig(
+#     f"{abspath}/Figs/3.paperPol/P_evol_moll_allbands.pdf",
+#     dpi=300,
+#     bbox_inches="tight"
+# )
+
+fig.tight_layout()
+fig.savefig(f'{abspath}/Figs/3.paperPol/Pbands_evol_{how}.pdf', dpi=300)

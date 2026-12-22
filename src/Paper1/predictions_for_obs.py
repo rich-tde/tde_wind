@@ -215,12 +215,14 @@ if __name__ == "__main__":
 
     # F_g = 3600 Jy * nu * 10^(-2*m/5) with Jy = 1e-23 erg/s/cm^2/Hz
     # limF_ZTF = 3600 * 10**(-2*prel.mg_lim_ZTF/5)
-    limF_LSST = 3600*1e-23 * prel.c_cgs/4.8e-5 *10**(-2*prel.mg_lim_Rubin/5) # (=3.6e-15 erg/cm^2/s) at lambda = 480 nm and m = 24.8 in the g-band)
-    limF_ULTRASAT = 3600*1e-23 * prel.c_cgs/2.6e-5 * 10**(-2*prel.m_lim_ULTRASAT/5) # at lambda = 260 nm and m = 22.5
+    limF_ZTF = 3600*1e-23 * (prel.c_cgs/(prel.ztf_g_band[0]*1e-8) - prel.c_cgs/(prel.ztf_g_band[1]*1e-8)) *10**(-2*prel.mg_lim_ZTF/5) # (=3.6e-15 erg/cm^2/s) at lambda = 480 nm and m = 24.8 in the g-band)
+    limF_LSST = 3600*1e-23 * (prel.c_cgs/(prel.Rubin_g_band[0]*1e-8) - prel.c_cgs/(prel.Rubin_g_band[1]*1e-8)) *10**(-2*prel.mg_lim_Rubin/5) # (=3.6e-15 erg/cm^2/s) at lambda = 480 nm and m = 24.8 in the g-band)
+    limF_ULTRASAT = 3600*1e-23 * (prel.c_cgs/(prel.lam_ULTR_min*1e-8) - prel.c_cgs/(prel.lam_ULTR_max * 1e-8)) * 10**(-2*prel.m_lim_ULTRASAT/5) # at lambda = 260 nm and m = 22.5
     # limF_eROSITA = 5e-14 # erg/s/cm^2 (https://erosita.mpe.mpg.de/dr1/ for 100s exposure time, Fig. 6 https://arxiv.org/pdf/2401.17305)
     limF_eROSITA = 1e-13 # erg/s/cm^2 (Table 1 https://link.springer.com/article/10.1007/s11433-024-2600-3)
     limF_Einstein = 3e-11 # erg/s/cm^2 (Table 1 https://link.springer.com/article/10.1007/s11433-024-2600-3)
     print(f"\nLimiting luminosities in erg/s at 100 Mpc:")
+    print(f"ZTF g-band (m_lim = {prel.mg_lim_ZTF}): L_lim = {L_from100(limF_ZTF):.2e}")
     print(f"LSST g-band (m_lim = {prel.mg_lim_Rubin}): L_lim = {L_from100(limF_LSST):.2e}")
     print(f"ULTRASAT UV-band (m_lim = {prel.m_lim_ULTRASAT}): L_lim = {L_from100(limF_ULTRASAT):.2e}")
     print(f"eROSITA (flux_lim = {limF_eROSITA} erg/s/cm^2): L_lim = {L_from100(limF_eROSITA):.2e}")

@@ -20,7 +20,7 @@ from src import orbits as orb
 from plotting.paperEdd.IHopeIsTheLast import ratio_BigOverSmall
 from src.Wind.Rtrapp_tdiff import load_and_smooth_rtrap
 
-m = 5
+m = 4
 Mbh = 10**m
 beta = 1
 mstar = .5

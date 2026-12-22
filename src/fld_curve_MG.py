@@ -160,13 +160,13 @@ def single_fld(loadpath, snap, observers_xyz, N_ray):
         los_scatter_g = np.zeros((Ng, len(r)))
         # print(np.log(t))
         for g in range(Ng):
-            rossland_kappa_g_table = np.loadtxt(f'{opac_path_mg}/sigma_rossland_{g+1}.txt') # they are NOT in log, are in cm2/g
-            planck_kappa_g_table = np.loadtxt(f'{opac_path_mg}/sigma_absorption_rossland_{g+1}.txt')
-            scattering_kappa_g_table = np.loadtxt(f'{opac_path_mg}/sigma_scattering_planck_{g+1}.txt')
+            rossland_kappa_g_table = np.loadtxt(f'{opac_path_mg}/sigma_rossland_{g+1}.txt').T # they are NOT in log, are in cm2/g
+            planck_kappa_g_table = np.loadtxt(f'{opac_path_mg}/sigma_absorption_rossland_{g+1}.txt').T
+            scattering_kappa_g_table = np.loadtxt(f'{opac_path_mg}/sigma_scattering_planck_{g+1}.txt').T
             # print(np.shape(rossland_kappa_g_table), np.shape(planck_kappa_g_table), np.shape(scattering_kappa_g_table), np.shape(Rho_cool_mg))
-            rossland_g_table = rossland_kappa_g_table * Rho_cool_mg[:, None]
-            planck_g_table = planck_kappa_g_table * Rho_cool_mg[:, None]
-            scattering_g_table = scattering_kappa_g_table * Rho_cool_mg[:, None]
+            rossland_g_table = rossland_kappa_g_table * Rho_cool_mg[None, :]
+            planck_g_table = planck_kappa_g_table * Rho_cool_mg[None, :]
+            scattering_g_table = scattering_kappa_g_table * Rho_cool_mg[None, :]
             Rho_cool_mg_log = np.log(Rho_cool_mg)
             T_cool_mg_log = np.log(T_cool_mg)
             rossland_g_table = np.log(rossland_g_table)
@@ -330,7 +330,7 @@ if __name__ == "__main__":
     n = 1.5
     compton = 'Compton'
     check = 'MG' 
-    N_ray = 1_000
+    N_ray = 5_000
     params = [m, Rstar, mstar, beta, n, compton]
     folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
     Ng = 10

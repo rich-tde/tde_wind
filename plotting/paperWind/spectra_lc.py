@@ -23,7 +23,7 @@ import Utilities.prelude as prel
 from Utilities.operators import choose_observers
 from src.fld_curve import load_fld_data
 from src.Paper1.predictions_for_obs import find_horizon
-from plotting.paperEdd.IHopeIsTheLast import ratio_BigOverSmall
+from plotting.paperEdd.IHopeIsTheLast import ratio_BigOverSmall, ratio_FirstOverSecond
 
 f_edges_ev = np.loadtxt(f'{abspath}/src/Opacity/fromRICH/MG/frequency_edges.txt') # [Hz] frequency range for each group. shape: (10, 2)
 f_edges = f_edges_ev * prel.ev_toHz
@@ -39,7 +39,7 @@ BANDS = {
     "UV": (3.358 * prel.ev_toHz, 7.7488 * prel.ev_toHz),
     "ULTRASAT": (prel.c_cgs/ (prel.lam_ULTR_max * 1e-8), prel.c_cgs/ (prel.lam_ULTR_min * 1e-8)),
     "EUV": (7.7488 * prel.ev_toHz, 300 * prel.ev_toHz),
-    "Xray": (300 * prel.ev_toHz, 1e5 * prel.ev_toHz),
+    "Xray": (300 * prel.ev_toHz, 2e4 * prel.ev_toHz), #from Itamar
     "EUVXray": (7.7488 * prel.ev_toHz, 2e4 * prel.ev_toHz),
     "eROSITA": (200 * prel.ev_toHz, 2300 * prel.ev_toHz),
 } 
@@ -47,12 +47,16 @@ BANDS = {
 T_min, T_max = 1e3, 1e7
 nu_min, nu_max = T_min /prel.Hz_toK, T_max/prel.Hz_toK
 
+#%%
+# print(prel.c_cgs/ (prel.ev_toHz * prel.ztf_g_band[1] * 1e-8), prel.c_cgs/ (prel.ev_toHz * prel.ztf_g_band[0] * 1e-8))
+print(300 * prel.ev_toHz, 2e4 * prel.ev_toHz)
+#%%
 SURVEY_LIMITS = {
     "Einstein": 3.5e43,
     "eROSITA": 1e41,
-    "Rubin": 4e39,
-    "ZTF": 1.3e41,
-    "ULTRASAT": 5e40,
+    "Rubin": 1e39,
+    "ZTF": 5.8e40,
+    "ULTRASAT": 1.3e40,
 }
 
 # -----------------------------------------------------------------------------
@@ -147,10 +151,10 @@ def load_spectrum(folder, check, snap):
         spectra[valid]
         * (luminosity[valid] / integrals[valid])[:, None])
 
-    if np.any(~valid):
-        print(
-            f"Snapshot {snap}: spectra unavailable for observers "
-            f"{np.where(~valid)[0]}")
+    # if np.any(~valid):
+    #     print(
+    #         f"Snapshot {snap}: spectra unavailable for observers "
+    #         f"{np.where(~valid)[0]}")
 
     return spectra_norm, luminosity
 
@@ -174,7 +178,7 @@ def load_mg_lightcurves(check, choice):
     table = np.loadtxt(f'{pre_saving}/{check}_timesMG.csv', delimiter=',', dtype=float)
     snaps, times = table[:, 0].astype(int), table[:, 1]
 
-    curves = {name: [] for name in ("optical", "UV", "Xray")}
+    curves = {name: [] for name in ("optical", "Rubin_g", "UV", "ULTRASAT", "Xray")}
     mean_all_Xray = np.zeros(len(snaps))
 
     curves_x = []
@@ -189,7 +193,16 @@ def load_mg_lightcurves(check, choice):
         for name, luminosity in bands.items():
             luminosity = angular_average(luminosity, cosine)
             curves[name].append(sector_average(luminosity, sectors))
-            # curves[name].append(luminosity[central_indices])
+            if name == 'optical':
+                # Convert optical to Rubin_g using the wavelength range
+                luminosity = luminosity * (BANDS["Rubin_g"][1] - BANDS["Rubin_g"][0]) / (BANDS["optical"][1] - BANDS["optical"][0])
+                curves["Rubin_g"].append(sector_average(luminosity, sectors))
+            if name == 'UV':
+                # Convert UV to ULTRASAT using the wavelength range
+                luminosity = luminosity * (BANDS["ULTRASAT"][1] - BANDS["ULTRASAT"][0]) / (BANDS["UV"][1] - BANDS["UV"][0])
+                curves["ULTRASAT"].append(sector_average(luminosity, sectors))
+            # you can't do a similar thing with Xray because all the luminositiy is in the eROS band (see spectra)
+            # so you would artificially reduce the Xray luminosity 
         mean_all_Xray[s] = np.mean(bands["Xray"])
     curves_x = np.asarray(curves_x).T
     curves = {name: np.asarray(value).T for name, value in curves.items()}
@@ -200,7 +213,7 @@ def load_mg_lightcurves(check, choice):
 # Plot helpers
 # -----------------------------------------------------------------------------
 
-def add_spectral_regions(ax, x_axis, text_band = False):
+def add_spectral_regions(ax, x_axis, text_band = False, corr_fact = 5, fontsize = 25):
     colours = {"optical": "bisque", "UV": "#ffc6ff", "EUV": "lightsteelblue", "Xray": "#c77dff"}
     for name, (lower, upper) in BANDS.items():
         if name in ["ZTF_g", "Rubin_g", "ULTRASAT", "eROSITA", "EUVXray"]:
@@ -221,7 +234,7 @@ def add_spectral_regions(ax, x_axis, text_band = False):
             left, right = (lower * prel.Hz_toK, upper * prel.Hz_toK) if x_axis == "Temp" else (lower, upper)
             mid = 0.6 * right if name in ["optical", "UV"] else 1.2 * left 
             up_lim = ax.get_ylim()[1]
-            ax.text(mid, up_lim/4, name, fontsize=20, rotation = 90)
+            ax.text(mid, up_lim/corr_fact, name, fontsize=fontsize, rotation = 90)
 
 def format_time_axes(axes, original_ticks, ratio_axes=()):
     midpoints = (original_ticks[:-1] + original_ticks[1:]) / 2
@@ -266,15 +279,30 @@ def plot_spectra(folder, check, snaps, x_axis, choice, in_moll=False):
     handles_T, labels_T = [], []
 
     if in_moll:
-        lon_mesh, lat_mesh = np.meshgrid(
-            np.linspace(-np.pi, np.pi, 360), np.linspace(-np.pi / 2, np.pi / 2, 180)
-        )
-        moll_figs = {}
-        for band in ("optical", "Xray"):
-            moll_figs[band] = (
-                plt.figure(figsize=(11 * axes_count, 7)),
-                gridspec.GridSpec(2, axes_count, wspace=0.1, hspace=0, height_ratios=[1, 0.08]),
-            )
+        observers_xyz = hp.pix2vec(prel.NSIDE, range(prel.NPIX))
+        observers_xyz = np.array(observers_xyz)
+        x, y, z = observers_xyz[0], observers_xyz[1], observers_xyz[2]
+        theta = np.arcsin(z)  
+        phi = np.arctan2(y, x)
+        longitude_moll = phi
+        latitude_moll = theta
+
+        NSIDEmoll_mg = 8
+        observers_xyz_mg = hp.pix2vec(NSIDEmoll_mg, range(hp.nside2npix(NSIDEmoll_mg)))
+        observers_xyz_mg = np.array(observers_xyz_mg)
+        x_mg, y_mg, z_mg = observers_xyz_mg[0], observers_xyz_mg[1], observers_xyz_mg[2]
+        theta_mg = np.arcsin(z_mg)  
+        phi_mg = np.arctan2(y_mg, x_mg)
+        longitude_moll_mg = phi_mg
+        latitude_moll_mg = theta_mg
+
+        nlon = 360
+        nlat = 180
+        lon_grid = np.linspace(longitude_moll_mg.min(), longitude_moll_mg.max(), nlon)
+        lat_grid = np.linspace(latitude_moll_mg.min(), latitude_moll_mg.max(), nlat)
+        lon_mesh, lat_mesh = np.meshgrid(lon_grid, lat_grid)
+        figmesh = plt.figure(figsize=(40,15))
+        gs = gridspec.GridSpec(1, 3, wspace = 0.08) 
 
     for s, snap in enumerate(snaps):
         matches = np.flatnonzero(snaps_fld == snap)
@@ -282,24 +310,65 @@ def plot_spectra(folder, check, snaps, x_axis, choice, in_moll=False):
             raise ValueError(f"Snapshot {snap} is absent from the FLD table")
         time = tfb[matches[0]]
         spectra, _ = load_spectrum(folder, check, snap)
+        spectra = angular_average(spectra, cosine)
 
         if in_moll:
+            nlon = 720
+            nlat = 360
+            lon_grid = np.linspace(-np.pi, np.pi, nlon)
+            lat_grid = np.linspace(-np.pi/2, np.pi/2, nlat)
+            lon_mesh, lat_mesh = np.meshgrid(lon_grid, lat_grid)
+            # healpy uses theta = colatitude, phi = longitude in [0, 2pi)
+            theta = np.pi/2 - lat_mesh
+            phi = np.mod(lon_mesh, 2*np.pi)
             integrated = integrate_bands(spectra, freqs, bands_idx)
-            for band in ("optical", "Xray"):
-                moll_fig, gs = moll_figs[band]
-                ax_moll = moll_fig.add_subplot(gs[0, s], projection="mollweide")
-                values = griddata(
-                    (longitude, latitude), integrated[band], (lon_mesh, lat_mesh), method="linear"
-                )
-                image = ax_moll.pcolormesh(
-                    lon_mesh, lat_mesh, values, cmap="rainbow",
-                    norm = mcolors.LogNorm(vmin=L_min, vmax=(10 if band == "optical" else 4) * L_max),
-                )
-                ax_moll.set_title(rf"${time:.2f}\,t_{{\rm fb}}$", fontsize=24, y=1.15)
-                ax_moll.grid()
-                moll_figs[band] = moll_fig, gs, image
+            ax = figmesh.add_subplot(gs[0, s], projection='mollweide')
+            if snap == 76:
+                snap_MG = 250
+            if snap == 109:
+                snap_MG = 320
+            if snap == 151:
+                snap_MG = 420
+            dataMG = np.loadtxt(f'{abspath}/data/R0.47M0.5BH10000beta1S60n1.5ComptonMG/snap_{snap_MG}/L_snap_{snap_MG}.txt')
+            dataMG = np.transpose(dataMG)
+            # Lum_opt_tot = np.sum(dataMG[1:3], axis=0)/len(dataMG[0])
+            Lum_X_tot = np.sum(dataMG[8:], axis=0) #/len(dataMG[0]) it's isotropic
+            _, cosine_mg, _, _, _, central_indices = observer_geometry(choice, nside=8)
+            # Lum_X_tot = angular_average(Lum_X_tot, cosine_mg)
+            Lum_opt_tot = integrated['optical'] #/len(integrated['optical'])
+            # Lum_X_tot = integrated['Xray']
+
+            X_grid = griddata(
+                    points=(longitude_moll_mg, latitude_moll_mg),
+                    values=Lum_X_tot,
+                    xi=(lon_mesh, lat_mesh),
+                    method='linear')
+
+            opt_grid = griddata(
+                    points=(longitude_moll, latitude_moll),
+                    values=Lum_opt_tot,
+                    xi=(lon_mesh, lat_mesh),
+                    method='linear')
+
+            ratio_grid = X_grid / opt_grid 
+
+            if s == 0:
+                vmax = 80
+                vmin = 5
+            elif s == 1:
+                vmax = 6e-2
+                vmin = 1e-4
+            else:
+                vmax = 4e-2
+                vmin = 1e-4
+            img = ax.pcolormesh(lon_mesh, lat_mesh, ratio_grid, cmap='rainbow', norm=colors.LogNorm(vmin=vmin, vmax=vmax))
+            cbar = plt.colorbar(img, orientation='horizontal', pad = 0.05)
+            cbar.set_label(r'$L_{\rm X}/L_{\rm optical}$', fontsize = 30)
+            cbar.ax.tick_params(which='major', length=10, width=1.2, labelsize=30)
+            cbar.ax.tick_params(which='minor', length=8, width=1)
+            ax.set_title(rf"${time:.1f}\,t_{{\rm fb}}$", fontsize=30, y=1.05)
+            ax.grid()
         
-        spectra = angular_average(spectra, cosine)
         x_values = freqs * prel.Hz_toK if x_axis == "Temp" else freqs
 
         fitted = []
@@ -334,7 +403,11 @@ def plot_spectra(folder, check, snaps, x_axis, choice, in_moll=False):
         axes[s].set_ylim(L_min, L_max)
         add_spectral_regions(axes[s], x_axis, text_band=True if s == 0 else False)
         axes[s].loglog()
-        axes[s].tick_params(axis='both', which='major', length=8, width=1.2)
+        # axes[s].axvline(BANDS["Rubin_g"][0] * prel.Hz_toK if x_axis == "Temp" else BANDS["Rubin_g"][0], color='gray', ls='--', lw=1.5)
+        # axes[s].axvline(BANDS["Rubin_g"][1] * prel.Hz_toK if x_axis == "Temp" else BANDS["Rubin_g"][1], color='gray', ls='--', lw=1.5)
+        # axes[s].axvline(BANDS["ULTRASAT"][0] * prel.Hz_toK if x_axis == "Temp" else BANDS["ULTRASAT"][0], color='r', ls='--', lw=1.5)
+        # axes[s].axvline(BANDS["ULTRASAT"][1] * prel.Hz_toK if x_axis == "Temp" else BANDS["ULTRASAT"][1], color='r', ls='--', lw=1.5)
+        axes[s].tick_params(axis='both', which='major', length=9, width=1.2)
         axes[s].tick_params(axis='both', which='minor', length=5, width=1)
         # for freq in f_edges:
         #     axes[s].axvline(freq * prel.Hz_toK, color='gray')
@@ -348,24 +421,19 @@ def plot_spectra(folder, check, snaps, x_axis, choice, in_moll=False):
         top.set_xticks(wavelengths, [f"{x:.2f}" for x in wavelengths])
         top.set_xlim(wavelengths.max(), wavelengths.min())
         top.set_xscale("log")
+        top.tick_params(axis='x', which='major', length=9, width=1.2)
+        top.tick_params(axis='x', which='minor', length=5, width=1)
         top.set_xlabel(r"$\lambda\;(\AA)$", fontsize=30)
 
     axes[0].set_ylabel(r"$\nu L_\nu$ (erg/s)", fontsize=30)
     fig.legend(colour_handles, colour_labels, loc="lower center", bbox_to_anchor=(0.525, -0.09), ncol=len(colour_labels), fontsize=20)
     fig.tight_layout()
+    if in_moll:
+        figmesh.savefig(f'{abspath}/Figs/2.paperWind/referee/ratioXopt.png', dpi=300, bbox_inches='tight')
     if m == 4:
         fig.savefig(f'{abspath}/Figs/2.paperWind/spectra_{choice}.pdf', dpi=300, bbox_inches='tight')
     else:
         fig.savefig(f'{abspath}/Figs/{folder}/spectra_{choice}.png', dpi=300, bbox_inches='tight')
-
-    if in_moll:
-        for band, (moll_fig, gs, image) in moll_figs.items():
-            cax = moll_fig.add_subplot(gs[1, :])
-            cb = moll_fig.colorbar(image, cax=cax, orientation="horizontal")
-            cb.set_label(r"$L_{\rm band}$ (erg/s)")
-            moll_fig.suptitle("Optical" if band == "optical" else "X-ray", fontsize=24)
-            if m == 4:
-                moll_fig.savefig(f'{abspath}/Figs/2.paperWind/moll_{band}_{choice}.pdf', dpi=300, bbox_inches="tight")
 
 def distance_telescope(folder, check, choice):
     pre_saving = f'{abspath}/data/{folder}'
@@ -423,8 +491,9 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
         Ekin_cgs = Ekin * prel.en_converter
     n_sectors, n_times = len(sectors), len(snaps)
     fld_sector = np.zeros((n_sectors, n_times))
-    curves = {name: np.zeros((n_sectors, n_times)) for name in ("optical", "UV", "Xray")}
+    curves = {name: np.zeros((n_sectors, n_times)) for name in ("optical", "Rubin_g", "UV", "ULTRASAT", "Xray")}
     curves_fld, curves_op, curves_uv, curves_x = [], [], [], []
+    curves_Rub, curves_UL = [], []
 
     for s, snap in enumerate(snaps):
         # if snap < 90:
@@ -437,19 +506,21 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
         # fld_sector[:, s] = luminosity_photo[central_indices]
         curves_fld.append(luminosity_photo)
         curves_op.append(integrated["optical"])
+        curves_Rub.append(integrated["Rubin_g"])
         curves_uv.append(integrated["UV"]) 
+        curves_UL.append(integrated["ULTRASAT"])
         if m != 4:
             curves_x.append(integrated["Xray"])
         fld_sector[:, s] = sector_average(luminosity_photo, sectors)
         for band in curves: 
             curves[band][:, s] = sector_average(integrated[band], sectors)
             # curves[band][:, s] = integrated[band][central_indices]
-    curves_fld = np.asarray(curves_fld).T
-    curves_op, curves_uv = np.asarray(curves_op).T, np.asarray(curves_uv).T
+    curves_fld, curves_op, curves_uv = np.asarray(curves_fld).T, np.asarray(curves_op).T, np.asarray(curves_uv).T
+    curves_Rub, curves_UL = np.asarray(curves_Rub).T, np.asarray(curves_UL).T
     if m != 4:
         curves_x = np.asarray(curves_x).T
 
-    if m ==4:
+    if m == 4:
         time_mg, mg, curves_x, all_xray_mg = load_mg_lightcurves(check, choice)
         # curves_x = []
         # curves_x.append(mg["Xray"]) 
@@ -458,17 +529,17 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
             i_fld, i_mg = np.argmin(abs(tfb-target)), np.argmin(abs(time_mg-target))
             print(f"For t={tfb[i_fld]:.2f} t_fb, MG time is {time_mg[i_mg]:.2f} t_fb")
             for k, label in enumerate(labels):
-                optical = mg["optical"][k, i_mg] if group == "bandsMG" else curves["optical"][k, i_fld]
-                uv = mg["UV"][k, i_mg] if group == "bandsMG" else curves["UV"][k, i_fld]
-                print(label, "|| Xray/opt:", mg["Xray"][k, i_mg]/optical, "opt/UV:", optical/uv)
+                optical_print = mg["optical"][k, i_mg] if group == "bandsMG" else curves["optical"][k, i_fld]
+                uv_print = mg["UV"][k, i_mg] if group == "bandsMG" else curves["UV"][k, i_fld]
+                print(label, "|| log10(Xray/opt):", np.log10(mg["Xray"][k, i_mg]/optical_print), "log10(opt/UV):", np.log10(optical_print/uv_print))
 
     plotted = [k for k, label in enumerate(labels) if label not in {"South pole", r"-$\hat{z}$"}]
     if group == "sections":
         fig, axes = plt.subplots(1, len(plotted), figsize=(9*len(plotted), 7), squeeze=False)
         axes = list(axes[0])
-        for ax, k in zip(axes, plotted):
-            ax.plot(tfb, curves["optical"][k], color=colours[k], label="Optical")
-            ax.plot(tfb, curves["UV"][k], color=colours[k], ls="--", label="UV")
+        for ax, k in zip(axes, plotted): 
+            ax.plot(tfb, curves["Rubin_g"][k], color=colours[k], label="optical g")
+            ax.plot(tfb, curves["ULTRASAT"][k], color=colours[k], ls="--", label="UV")
             ax.plot(time_mg, mg["Xray"][k], color=colours[k], ls=":", label="X-ray")
             ax.text(0.1, L_max/5, labels[k], fontsize=24)
         axes[0].legend(fontsize=20)
@@ -477,30 +548,36 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
     elif group == "bands":
         fig, (ax_bol, ax_opt, ax_uv) = plt.subplots(1, 3, figsize=(24, 7))
         fig_Ruv, ax_Ruv = plt.subplots(figsize=(9, 7))
+        fig_Xop, ax_Xop = plt.subplots(figsize=(9, 7))
         fig_x, ax_x = plt.subplots(figsize=(9, 7))
         axes = [ax_bol, ax_opt, ax_uv, ax_x]
         for k in plotted:
+            time_ratio, ratio, _ = ratio_FirstOverSecond(time_mg, mg["Xray"][k], tfb, curves["optical"][k])
+            ax_Xop.plot(time_ratio, ratio, color=colours[k], label=labels[k])
+            print('time for min ratio Xray/optical for', labels[k], 'is', np.min(ratio), 'at t/t_fb =', time_ratio[np.argmin(ratio)])
             if m == 4:
                 Lkin = np.diff(Ekin_cgs[k]) / np.diff(tfb_kin_cgs)
                 ax_Ruv.plot(tfb[2:], curves["optical"][k][2:]/Lkin, color=colours[k], label=labels[k])
             for sec in sectors[k]:
                 # Ekin_sec
                 ax_bol.plot(tfb, curves_fld[sec], color=colours[k], alpha = 0.1, lw = 1)
-                ax_opt.plot(tfb, curves_op[sec], color=colours[k], alpha = 0.1, lw = 1) 
-                ax_uv.plot(tfb, curves_uv[sec], color=colours[k], alpha = 0.1, lw = 1)
+                ax_opt.plot(tfb, curves_Rub[sec], color=colours[k], alpha = 0.1, lw = 1) 
+                # ax_opt.plot(tfb, curves_op[sec], color=colours[k], alpha = 0.1, lw = 1)
+                # ax_uv.plot(tfb, curves_uv[sec], color=colours[k], alpha = 0.1, lw = 1)
+                ax_uv.plot(tfb, curves_UL[sec], color=colours[k], alpha = 0.1, lw = 1)
                 if m != 4:
                     ax_x.plot(tfb, curves_x[sec], color=colours[k], alpha = 0.05, lw = 2)
             if m == 4:
                 for sec in sectors_mg[k]:
-                    ax_x.plot(time_mg, curves_x[sec], color=colours[k], alpha = 0.05, lw = .5)
+                    ax_x.plot(time_mg, curves_x[sec], color=colours[k], alpha = 0.05, lw = 1)
             # ax_opt.plot(tfb, np.mean(curves_op[sectors[k]], axis = 0), color='k', ls = '--')
             ax_bol.plot(tfb, fld_sector[k], color=colours[k], label=labels[k], lw = 3,  zorder = 4)
             ax_bol.scatter(tfb[np.argmax(fld_sector[k])], np.max(fld_sector[k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
-            ax_opt.plot(tfb, curves["optical"][k], color=colours[k], lw = 2, zorder = 4)
-            ax_opt.scatter(tfb[np.argmax(curves["optical"][k])], np.max(curves["optical"][k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
-            print(f'{labels[k]}: {np.max(curves["optical"][k]):.2e}')
-            ax_uv.plot(tfb, curves["UV"][k], color=colours[k], lw = 3, zorder = 4)
-            ax_uv.scatter(tfb[np.argmax(curves["UV"][k])], np.max(curves["UV"][k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
+            # ax_opt.plot(tfb, curves["optical"][k], color=colours[k], lw = 2, zorder = 4) 
+            ax_opt.plot(tfb, curves["Rubin_g"][k], color=colours[k], lw = 3, zorder = 4)
+            ax_opt.scatter(tfb[np.argmax(curves["Rubin_g"][k])], np.max(curves["Rubin_g"][k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
+            ax_uv.plot(tfb, curves["ULTRASAT"][k], color=colours[k], lw = 3, zorder = 4)
+            ax_uv.scatter(tfb[np.argmax(curves["ULTRASAT"][k])], np.max(curves["ULTRASAT"][k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
             if m == 4:
                 ax_x.plot(time_mg, mg["Xray"][k], color=colours[k], lw = 2, zorder = 4)
                 ax_x.scatter(time_mg[np.argmax(mg["Xray"][k])], np.max(mg["Xray"][k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
@@ -508,12 +585,13 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
                 ax_x.plot(tfb, curves["Xray"][k], color=colours[k], lw = 2, zorder = 4)
                 ax_x.scatter(tfb[np.argmax(curves["Xray"][k])], np.max(curves["Xray"][k]), c = colours[k], s = 250, marker = '*', edgecolors='k', zorder = 5)
         ax_bol.axhline(Ledd_cgs, color="gray", ls="-.")
-        ax_opt.text(0.05, L_max/3, r'Optical', fontsize = 26)
-        ax_uv.text(0.05, L_max/3, r'UV', fontsize = 26)
+        ax_opt.text(0.05, L_max/3, r'Optical (g-Rubin)', fontsize = 26)
+        ax_uv.text(0.05, L_max/3, r'UV (ULTRASAT)', fontsize = 26)
         ax_bol.text(0.05, L_max/3, r'Bolometric L$_{\rm FLD}$', fontsize = 26)
         if m == 4:
-            ax_x.text(0.05, L_max/3, 'X-ray (Giron+26)', fontsize = 26)
-            ax_opt.axhline(SURVEY_LIMITS["ZTF"], color="gray", ls="-.")
+            ax_x.text(0.05, L_max/3, 'X-ray (eROSITA)', fontsize = 26)
+            ax_x.text(0.05, L_max/6, '(Giron+26)', fontsize = 22, color = 'gray')
+            ax_opt.axhline(SURVEY_LIMITS["ZTF"], color="gray", ls = "-.")
             ax_opt.text(0, 0.6*SURVEY_LIMITS["ZTF"], 'g-ZTF', fontsize = 16, color = 'gray')
             ax_opt.axhline(SURVEY_LIMITS["Rubin"], color="gray", ls="-.")
             ax_opt.text(0, 0.6*SURVEY_LIMITS["Rubin"], ' g-Rubin', fontsize = 16, color = 'gray')
@@ -537,6 +615,13 @@ def plot_light_curves(folder, m, check, choice, group="bands"):
         ax_Ruv.set_xlabel(r"$t/t_{\rm fb}$", fontsize=30)
         ax_Ruv.grid(True)
         ax_Ruv.legend(fontsize=15)
+
+        ax_Xop.set_ylabel(r"X/optical", fontsize=30)
+        ax_Xop.set_ylim(1e-4, 1e2)
+        ax_Xop.set_yscale("log")
+        ax_Xop.set_xlabel(r"$t/t_{\rm fb}$", fontsize=30)
+        ax_Xop.grid(True)
+        ax_Xop.legend(fontsize=15)
     else:
         fig, (ax_opt, ax_uv, ax_x) = plt.subplots(1, 3, figsize=(24, 7))
         fig_ratio, (ratio_opt, ratio_uv, ratio_x) = plt.subplots(1, 3, figsize=(24, 7))
@@ -632,7 +717,7 @@ def TRfit_in_time(folder, check, choice):
 
     
 if __name__ == '__main__':
-    m = 5
+    m = 4
     Mbh = 10**m
     beta = 1
     mstar = .5
@@ -650,7 +735,7 @@ if __name__ == '__main__':
             L_min, L_max = 1e38, 6e42
         if m == 5:
             snaps_spectra = [170, 201, 259]
-            L_min, L_max = 1e39, 2e43
+            L_min, L_max = 1e39, 1e43
 
     if m == 4:   
         tfb_min, tfb_max = -0.05, 2.24
@@ -660,7 +745,6 @@ if __name__ == '__main__':
         Ledd_sol, _ = orb.Edd(Mbh, 1.5/(prel.Rsol_cgs**2/prel.Msol_cgs), 1, prel.csol_cgs, prel.G)
     Ledd_cgs = Ledd_sol * prel.en_converter / prel.tsol_cgs
 
-
     params = [Mbh, Rstar, mstar, beta]
     things = orb.get_things_about(params)
     t_fb_days = things['t_fb_days']
@@ -669,7 +753,8 @@ if __name__ == '__main__':
     tfallback_cgs = tfallback * 24 * 3600
     folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
 
-    plot_spectra(folder, check, snaps_spectra, x_axis, choice)
+    # plot_spectra(folder, check, snaps_spectra, x_axis, choice)
+    # plot_spectra(folder, check, snaps_spectra, x_axis, choice, in_moll=True)
     # TRfit_in_time(folder, check, choice)
     plot_light_curves(folder, m, check, choice, group = 'bands')
     # plot_light_curves(folder, m, check, choice, group = 'sections')

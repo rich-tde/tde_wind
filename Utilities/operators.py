@@ -213,7 +213,7 @@ def get_snapshot_time(Mbh, Rstar, mstar, beta, n, compton, check, snap):
 def choose_sections(X, Y, Z, choice):
     # angles are defined considering alpha=0 at the orbital plane and alpha increasing towards the North pole.
     R_cyl = np.sqrt(X**2 + Y**2)
-    if choice in ['left_right_z', 'in_out_z', 'left_right_in_out_z', 'funnel', '3d_arch', 'split_stream']:
+    if choice in ['left_right_z', 'in_out_z', 'left_right_in_out_z', 'funnel', 'arch', 'split_stream']:
         if choice == 'left_right_in_out_z':
             alpha_pole = np.arcsin(2/3)
         elif choice == 'funnel' or choice == '3d_arch':
@@ -260,7 +260,7 @@ def choose_sections(X, Y, Z, choice):
         right = {'cond': cond_right, 'label': r'Pericentre side', 'color': 'xkcd:apple', 'line': 'dashed'}
         sec = {'left': left, 'right': right, 'north': north, 'south': south}
     
-    if choice == '3d_arch':  
+    if choice == 'arch':  
         slope_op = np.tan(np.pi/6)
         cond_left_op = np.logical_and(X < 0, np.abs(Z) <= slope_op *  R_cyl)
         cond_left_ml = np.logical_and(X < 0, np.logical_and(np.abs(Z) <= slope *  R_cyl, np.abs(Z) > slope_op *  R_cyl))
@@ -472,6 +472,7 @@ def choose_observers(observers_xyz, choice, find_centre = False):
         label_obs = ['x+', 'x-', 'y+', 'y-', 'z+', 'z-']
         colors_obs = ['xkcd:apple green',  'C1', 'xkcd:sky blue', 'gold', 'xkcd:bubble gum pink', 'forestgreen']
         lines_obs = ['solid', 'dashed', 'solid', 'dashed', 'solid', 'dashed']
+        markers_obs = ['o', 'o', 'o', 'o', 'o', 'o']
     
     if choice == 'arch':
         observers_xyz = np.array(observers_xyz)
@@ -484,6 +485,7 @@ def choose_observers(observers_xyz, choice, find_centre = False):
         label_obs = [r'$\hat{x}$', r'$(\hat{x}+\hat{z})/\sqrt{2}$', r'$\hat{z}$', r'$(-\hat{x}+\hat{z})/\sqrt{2}$', r'$-\hat{x}$']
         colors_obs = ['xkcd:apple green',  '#073b4c', 'xkcd:sky blue', '#ffd166', 'xkcd:bubble gum pink']
         lines_obs = ['solid', 'dashed', 'solid', 'dashed', 'solid', 'dashed']
+        markers_obs = ['o', 'o', 'o', 'o', 'o']
 
     if choice == 'split_stream':
         central_indices = central_observers(observers_xyz, indices_sorted, label_obs)

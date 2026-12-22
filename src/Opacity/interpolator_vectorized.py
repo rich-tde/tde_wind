@@ -311,11 +311,10 @@ def calc_planck_opacity_vectorized(T_, rho_, planck_, Tcell_arr, rhocell_arr, re
 
 
 
-
 if __name__ == "__main__":
     # test with the non vectorized version for consistency
-    from Test.interpolator_rich import calc_scattering_opacity, calc_ross_opacity, calc_planck_opacity, create_bigger_table
-    opac_path = f'{abspath}/src/Opacity'
+    from Test.interpolator_rich import calc_scattering_opacity, calc_ross_opacity, calc_planck_opacity
+    opac_path = f'{abspath}/src/Opacity/fromRICH'
     ln_T_tab = np.loadtxt(f'{opac_path}/T.txt') 
     ln_Rho_tab = np.loadtxt(f'{opac_path}/rho.txt') 
     ln_rossland_tab = np.loadtxt(f'{opac_path}/ross.txt') # Each row is a fixed T, column a fixed rho

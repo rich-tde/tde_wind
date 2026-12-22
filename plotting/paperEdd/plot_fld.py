@@ -20,7 +20,7 @@ from plotting.paperEdd.IHopeIsTheLast import statistics_photo, statistics_col
 ##
 # PARAMETERS
 #%%
-m = 4
+m = 5
 Mbh = 10**m
 beta = 1
 mstar = .5
@@ -209,7 +209,6 @@ ax.legend(fontsize = 18)
 
 if m == 4:
     print('Compare with MG')
-    from scipy.integrate import trapezoid
     freq_edges = np.loadtxt(f'{abspath}/src/Opacity/fromRICH/MG/frequency_edges.txt')
     snaps_MG = np.arange(107, 430)
     Lum_MG = []

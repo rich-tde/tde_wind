@@ -18,8 +18,8 @@ Rstar = .47
 n = 1.5
 compton = 'Compton'
 check = 'MG' # 'MG' or 'HiResNewAMR'
-snap = 429
-generat = 7500
+snap = 250
+generat = 10000
 choice = 'split_stream'
 
 folder = f'R{Rstar}M{mstar}BH{Mbh}beta{beta}S60n{n}{compton}{check}'
