@@ -28,13 +28,13 @@ set -euo pipefail
 # Each pass adds 21 fixed burn-in/probe generations in front. With the budgets
 # and exploration fractions written below (both 0.005) the total run time is roughly
 # 12 min + GENERATIONS * 26 s (20 -> ~20 min, 75 -> ~45 min, 200 -> ~1 h 40).
-GENERATIONS=2500
+GENERATIONS=60
 SNAP=279
 
 # Packets per generation for the cells that were learned to produce escaping
 # light: average packets per learned cell (budget) and the cap per cell.
 # MG: 1600/cell -> ~26M learned + ~10M exploration packets = ~36M per generation.
-MG_LEARNED_BUDGET=1600
+MG_LEARNED_BUDGET=800 #1600
 GREY_LEARNED_BUDGET=500
 LEARNED_MAX_PER_CELL=50000
 
@@ -101,6 +101,7 @@ exec srun "$executable" \
     --input.eos-directory "$root/data/EOS/" \
     --flux-source.face-flux hydro \
     --flux-source.spectrum-temperature radiation \
+    --grey.enabled false \
     --transport.split-escape-reference 0.1 \
     --transport.split-per-group true \
     --transport.split-group-scale 0.5 \
@@ -112,7 +113,7 @@ exec srun "$executable" \
     --adaptive.source.ramp-factor 4 \
     --load-balance.final-period 25 \
     --load-balance.clamp-factor 50000 \
-    --transport.split-observer-fraction 0.05 \
+    --transport.split-observer-fraction 0.1 \
     --transport.split-max-copies 3000 \
     --transport.split-copy-budget 3000000 \
     --adaptive.source.learned-max-photons 10000 \
